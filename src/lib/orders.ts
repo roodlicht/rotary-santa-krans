@@ -200,3 +200,16 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
   }
   return [...groepen.values()].sort((a, b) => a.iso.localeCompare(b.iso));
 }
+
+/**
+ * Verplaatst een betaalde bestelling naar het ophaalmoment van de andere groep
+ * (bedrijven ↔ particulieren). Het klanttype en de factuurgegevens blijven
+ * gelijk; alleen waar en wanneer de bestelling wordt opgehaald verandert.
+ */
+export function verplaatsOphaalmoment(orderId: string, naar: Klanttype): void {
+  const order = getOrder(orderId);
+  if (!order || order.status !== 'paid') throw new BestelFout('Bestelling niet gevonden of niet betaald.');
+  if (!order.ophaal_type) throw new BestelFout('Deze bestelling is alleen een donatie en wordt niet opgehaald.');
+  const m = momenten[naar];
+  db.prepare('UPDATE orders SET ophaal_type = ?, ophaal_label = ?, ophaal_iso = ? WHERE id = ?').run(m.type, m.ophalenTxt, m.deadlineIso, orderId);
+}

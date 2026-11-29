@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { betaaldeBestellingen, uitgifteOverzicht } from '../../lib/orders';
 import { db } from '../../lib/db';
 import { euroPrefix } from '../../lib/money';
-import { producten } from '../../config/site';
+import { producten, momenten, type Klanttype } from '../../config/site';
 
 const orders = betaaldeBestellingen();
 const overzicht = uitgifteOverzicht();
@@ -17,6 +17,9 @@ const regels = (o: any) => o.items.map((i: any) => `${i.aantal}× ${i.naam}`).jo
 const groepKey = (o: any) => o.ophaal_type || 'donatie';
 const ordersVan = (type: string | null) => orders.filter((o) => (o.ophaal_type || 'donatie') === (type || 'donatie'));
 const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) => o.email))].join(', ');
+const andereGroep = (type: string): Klanttype => (type === 'zakelijk' ? 'particulier' : 'zakelijk');
+const verplaatst = Astro.url.searchParams.get('verplaatst');
+const verplaatstOrder = verplaatst ? orders.find((o) => o.id === verplaatst) : undefined;
 ---
 <Base title="Beheer — bestellingen" noindex={true}>
   <section class="wrap" style="padding-top:40px;padding-bottom:80px">
@@ -35,6 +38,11 @@ const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) =
       <div class="infocard"><span style="color:var(--muted);font-size:14px">Donaties</span><b style="font-size:30px;font-family:'Young Serif';font-weight:400">{telProduct('donatie')}</b></div>
       <div class="infocard"><span style="color:var(--muted);font-size:14px">Opbrengst</span><b style="font-size:30px;font-family:'Young Serif';font-weight:400;color:var(--red)">{euroPrefix(totaalOmzet)}</b></div>
     </div>
+    {verplaatstOrder && (
+      <p class="infocard" style="background:#e3f0e3;color:#2F5A3E;font-weight:600;margin:12px 0">
+        Bestelling {verplaatstOrder.id} haalt nu af bij {momenten[verplaatstOrder.ophaal_type as Klanttype].label.toLowerCase()}: {verplaatstOrder.ophaal_label}, {momenten[verplaatstOrder.ophaal_type as Klanttype].adres}. Laat het de klant zelf weten; er gaat geen automatische mail.
+      </p>
+    )}
     {aantalPending > 0 && <p style="color:var(--muted);font-size:15px">Daarnaast {aantalPending} onvoltooide (niet-betaalde) bestelling(en) — niet meegeteld.</p>}
 
     <h2 style="font-size:30px;margin-top:30px">Uitgifte per afhaalgroep</h2>
@@ -59,7 +67,7 @@ const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) =
             <tbody>
               {ordersVan(m.type).map((o) => (
                 <tr>
-                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span></td>
+                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span>{o.ophaal_type && o.ophaal_type !== o.klanttype && <span class="badge pending" style="margin-left:4px">verplaatst</span>}</td>
                   <td>{regels(o)}</td>
                   <td>{o.email}{o.telefoon ? ` · ${o.telefoon}` : ''}</td>
                   <td>{o.id}</td>
@@ -72,7 +80,7 @@ const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) =
       </div>
     ))}
 
-    <h2 style="font-size:30px;margin-top:30px">Alle betaalde bestellingen</h2>
+    <h2 id="alle" style="font-size:30px;margin-top:30px">Alle betaalde bestellingen</h2>
     <div style="overflow-x:auto">
       <table class="data">
         <thead><tr><th>Nr.</th><th>Datum</th><th>Besteller</th><th>Type</th><th>Bestelling</th><th>Afhalen</th><th>Totaal</th></tr></thead>
@@ -84,7 +92,17 @@ const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) =
               <td>{besteller(o)}<br /><span style="color:var(--muted);font-size:13px">{o.email}</span></td>
               <td>{o.klanttype}</td>
               <td>{regels(o)}</td>
-              <td>{o.ophaal_label || '— (alleen donatie)'}</td>
+              <td>
+                {o.ophaal_label || '— (alleen donatie)'}
+                {o.ophaal_type && (
+                  <form method="post" action="/api/beheer/ophaalmoment" style="margin-top:6px"
+                    onsubmit={`return confirm('Bestelling ${o.id} verplaatsen naar het ophaalmoment van ${momenten[andereGroep(o.ophaal_type)].label.toLowerCase()} (${momenten[andereGroep(o.ophaal_type)].ophaalKort})?')`}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <input type="hidden" name="naar" value={andereGroep(o.ophaal_type)} />
+                    <button class="btn btn-o" type="submit" style="padding:4px 10px;font-size:12px">→ {momenten[andereGroep(o.ophaal_type)].label.toLowerCase()} ({momenten[andereGroep(o.ophaal_type)].ophaalKort})</button>
+                  </form>
+                )}
+              </td>
               <td>{euroPrefix(o.totaal_cent)}</td>
             </tr>
           ))}
