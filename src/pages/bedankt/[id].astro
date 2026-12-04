@@ -5,7 +5,7 @@ import { getOrder, getOrderMetToken, getItems } from '../../lib/orders';
 import { euroPrefix } from '../../lib/money';
 import { testmodus, haalStatus } from '../../lib/mollie';
 import { verwerkBetaling } from '../../lib/fulfil';
-import { momenten, club, routeUrl, type Klanttype } from '../../config/site';
+import { ophaalMomenten, club, routeUrl, type OphaalType } from '../../config/site';
 
 const { id } = Astro.params;
 const token = Astro.url.searchParams.get('t');
@@ -23,7 +23,7 @@ if (order && order.status === 'pending' && !testmodus && order.mollie_id) {
 const items = order ? getItems(order.id) : [];
 const sim = Astro.url.searchParams.get('sim') === '1';
 const toonSim = testmodus && sim && order && order.status !== 'paid';
-const moment = order?.ophaal_type ? momenten[order.ophaal_type as Klanttype] : null;
+const moment = order?.ophaal_type ? ophaalMomenten[order.ophaal_type as OphaalType] : null;
 const voornaam = order?.naam.split(' ')[0] || '';
 ---
 <Base title="Bedankt" noindex={true}>

@@ -1,26 +1,39 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { producten, momenten, betaling, club, allergenen, maxAantal } from '../config/site';
+import { producten, momenten, deliLocaties, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
+import { geldigeLink, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
 import { MAX } from '../lib/invoer';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
 const stol = producten.find((p) => p.id === 'stol')!;
 const donatie = producten.find((p) => p.id === 'donatie')!;
-const startZakelijk = Astro.url.searchParams.get('zakelijk') === '1';
+const link = geldigeLink(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
+const viaLink = !!link;
+const bijDeli = link?.ophaal === 'deli';
+const startZakelijk = viaLink || Astro.url.searchParams.get('zakelijk') === '1';
+// Via de geheime link: bedrijven bestellen langer door en halen af op het moment van de
+// particulieren, of bij De Jong DELI (dan kiest de klant hieronder de winkel).
+const deliAlgemeen = { ophalenTxt: 'bij De Jong DELI in Breda of Teteringen, tijdstip in overleg', ophaalDag: 'DELI', ophaalMaand: '', adres: 'Kies hierboven bij welke winkel je ophaalt.' };
+const ophaalZakelijk = bijDeli ? deliAlgemeen : link ? momenten[bedrijvenLink.ophaalMoment] : momenten.zakelijk;
+const deliKlant = (d: (typeof deliLocaties)[keyof typeof deliLocaties]) => ({ label: d.label, deadlineIso: bedrijvenLink.totIso, deadlineTxt: bedrijvenLink.totTxt, pickupTxt: d.ophalenTxt, day: d.ophaalDag, mon: d.ophaalMaand, adres: d.adres });
+const zakelijkDeadlineIso = viaLink ? bedrijvenLink.totIso : momenten.zakelijk.deadlineIso;
+if (viaLink) Astro.response.headers.set('Cache-Control', 'private, no-store');
+const zakelijkDeadlineTxt = viaLink ? `${bedrijvenLink.totTxt} (speciale link)` : momenten.zakelijk.deadlineTxt;
 
 const clientData = {
   prices: { krans: krans.prijsCent, stol: stol.prijsCent, donatie: donatie.prijsCent },
   moments: {
     particulier: { label: momenten.particulier.label, deadlineIso: momenten.particulier.deadlineIso, deadlineTxt: momenten.particulier.deadlineTxt, pickupTxt: momenten.particulier.ophalenTxt, day: momenten.particulier.ophaalDag, mon: momenten.particulier.ophaalMaand, adres: momenten.particulier.adres },
-    zakelijk: { label: momenten.zakelijk.label, deadlineIso: momenten.zakelijk.deadlineIso, deadlineTxt: momenten.zakelijk.deadlineTxt, pickupTxt: momenten.zakelijk.ophalenTxt, day: momenten.zakelijk.ophaalDag, mon: momenten.zakelijk.ophaalMaand, adres: momenten.zakelijk.adres },
+    zakelijk: { label: momenten.zakelijk.label, deadlineIso: zakelijkDeadlineIso, deadlineTxt: zakelijkDeadlineTxt, pickupTxt: ophaalZakelijk.ophalenTxt, day: ophaalZakelijk.ophaalDag, mon: ophaalZakelijk.ophaalMaand, adres: ophaalZakelijk.adres },
   },
   startZakelijk,
   max: maxAantal,
+  deli: bijDeli ? Object.fromEntries(Object.values(deliLocaties).map((d) => [d.type, deliKlant(d)])) : null,
 };
 ---
-<Base title="Bestellen" active="bestellen" description="Bestel een roomboter kerstkrans of ambachtelijke kerststol, of doneer aan het Jeugdfonds Sport & Cultuur Breda. Betalen met iDEAL of Wero.">
+<Base title="Bestellen" active="bestellen" noindex={viaLink} description="Bestel een roomboter kerstkrans of ambachtelijke kerststol, of doneer aan het Jeugdfonds Sport & Cultuur Breda. Betalen met iDEAL of Wero.">
   <section class="wrap page-hero">
     <div class="eyebrow">Bestellen</div>
     <h1>Bestel je kerstkrans of kerststol</h1>
@@ -47,9 +60,20 @@ const clientData = {
         <p class="intro">Geef per product het aantal op.</p>
         <label class="toggle" id="biz-toggle">
           <input type="checkbox" id="biz" />
-          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {momenten.zakelijk.deadlineTxt}, afhalen op {momenten.zakelijk.ophalenTxt}.</small></span>
+          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {zakelijkDeadlineTxt}, afhalen {bijDeli ? ophaalZakelijk.ophalenTxt : `op ${ophaalZakelijk.ophalenTxt}`}{viaLink && !bijDeli ? `, ${ophaalZakelijk.adres}` : ''}.</small></span>
         </label>
         <div class="closed" id="closed-banner" hidden></div>
+        {viaLink && <div class="closed" style="background:#e3f0e3;color:#2F5A3E">Je bestelt via de speciale link voor bedrijven. Bestellen kan tot en met {bedrijvenLink.totTxt}. {bijDeli
+          ? 'Je haalt je bestelling op bij De Jong DELI. Kies hieronder bij welke winkel; het tijdstip spreek je af met de winkel (geef eventueel je voorkeur aan bij de opmerking).'
+          : `Afhalen op ${ophaalZakelijk.ophalenTxt}, ${ophaalZakelijk.adres}.`}</div>}
+        {bijDeli && (
+          <fieldset id="deli-keuze" style="border:2px solid var(--line);border-radius:16px;padding:14px 18px 16px;margin-top:14px">
+            <legend style="font-weight:700;padding:0 6px">Bij welke winkel van De Jong DELI haal je op?</legend>
+            {Object.values(deliLocaties).map((d) => (
+              <label class="check" style="margin-top:10px"><input type="radio" name="deli_locatie" value={d.type} /><span><b>{d.label}</b> · {d.adres}</span></label>
+            ))}
+          </fieldset>
+        )}
 
         {[krans, stol, donatie].map((p) => (
           <div class="line">
@@ -138,19 +162,21 @@ const clientData = {
       const panels = Array.from(document.querySelectorAll('[data-panel]'));
       const stps = Array.from(document.querySelectorAll('.stp'));
 
-      function mom() { return D.moments[biz ? 'zakelijk' : 'particulier']; }
+      function deliKeuze() { const r = document.querySelector('input[name=deli_locatie]:checked'); return r ? r.value : null; }
+      function mom() { return biz && D.deli && deliKeuze() ? D.deli[deliKeuze()] : D.moments[biz ? 'zakelijk' : 'particulier']; }
+      function deliOntbreekt() { return biz && D.deli && products() > 0 && !deliKeuze(); }
       function closed() { return Date.now() > new Date(mom().deadlineIso).getTime(); }
       function products() { return qty.krans + qty.stol; }
       function total() { return qty.krans * D.prices.krans + qty.stol * D.prices.stol + qty.donatie * D.prices.donatie; }
       function emailOk() { return /^[^\s@,;<>()"\\]+@[^\s@,;<>()"\\]+\.[^\s@,;<>()"\\.]{2,}$/.test($('email').value.trim()); }
 
       function valid(s) {
-        if (s === 0) return total() > 0 && !(closed() && products() > 0);
+        if (s === 0) return total() > 0 && !(closed() && products() > 0) && !deliOntbreekt();
         if (s === 1) return $('name').value.trim() && emailOk() && $('phone').value.trim().length >= 8 && (!biz || ($('company').value.trim() && $('straat').value.trim() && $('postcode').value.trim() && $('plaats').value.trim())) && $('agree').checked;
         return true;
       }
       const hints = () => [
-        closed() && products() > 0 ? 'De besteltermijn is verlopen.' : 'Kies minimaal één product of donatie.',
+        closed() && products() > 0 ? 'De besteltermijn is verlopen.' : deliOntbreekt() ? 'Kies bij welke winkel van De Jong DELI je ophaalt.' : 'Kies minimaal één product of donatie.',
         biz ? 'Vul de bedrijfsnaam, het factuuradres, contactpersoon, e-mail en telefoon in en ga akkoord.' : 'Vul naam, e-mail en telefoon in en ga akkoord.',
       ];
 
@@ -176,6 +202,7 @@ const clientData = {
       function renderStep0() {
         const m = mom();
         $('biz-toggle').classList.toggle('on', biz);
+        if ($('deli-keuze')) $('deli-keuze').hidden = !biz;
         $('biz').checked = biz;
         const cb = $('closed-banner');
         if (closed()) { cb.hidden = false; cb.textContent = 'De besteltermijn voor ' + m.label.toLowerCase() + ' is verlopen. Doneren kan nog wel.'; }
@@ -214,6 +241,7 @@ const clientData = {
         inp.addEventListener('input', () => set(parseInt(inp.value.replace(/\D/g, '')) || 0));
       });
       $('biz').addEventListener('change', (e) => { biz = e.target.checked; renderStep0(); renderSummary(); });
+      document.querySelectorAll('input[name=deli_locatie]').forEach((r) => r.addEventListener('change', () => { renderStep0(); renderSummary(); if (tried) show(); }));
       ['name', 'email', 'phone', 'company', 'straat', 'postcode', 'plaats', 'agree'].forEach((id) => $(id).addEventListener('input', () => { if (tried) show(); }));
       $('next').addEventListener('click', next);
       $('back').addEventListener('click', () => go(step - 1));

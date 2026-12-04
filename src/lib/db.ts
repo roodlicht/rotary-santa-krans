@@ -46,6 +46,17 @@ db.exec(`
     regel_cent  INTEGER NOT NULL
   );
 
+  -- Eenmalige bestellinks voor bedrijven na hun deadline (aangemaakt in het beheer).
+  CREATE TABLE IF NOT EXISTS bestellinks (
+    code        TEXT PRIMARY KEY,
+    created_at  TEXT NOT NULL,
+    notitie     TEXT,                     -- bv. voor welk bedrijf
+    status      TEXT NOT NULL DEFAULT 'open', -- 'open' | 'gebruikt' | 'ingetrokken'
+    order_id    TEXT,                     -- de betaalde bestelling die de link heeft gebruikt
+    gebruikt_op TEXT,
+    ophaal      TEXT NOT NULL DEFAULT 'particulier' -- 'particulier' (22 dec) of 'deli' (klant kiest de winkel)
+  );
+
   CREATE INDEX IF NOT EXISTS idx_orders_ophaal ON orders(ophaal_iso);
   CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
   CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
@@ -54,3 +65,6 @@ db.exec(`
 // Migratie: kolommen toevoegen aan een database van vóór deze versie.
 const kolommen = (db.prepare("PRAGMA table_info(orders)").all() as { name: string }[]).map((k) => k.name);
 if (!kolommen.includes('token')) db.exec('ALTER TABLE orders ADD COLUMN token TEXT');
+if (!kolommen.includes('link_code')) db.exec('ALTER TABLE orders ADD COLUMN link_code TEXT');
+const linkKolommen = (db.prepare("PRAGMA table_info(bestellinks)").all() as { name: string }[]).map((k) => k.name);
+if (!linkKolommen.includes('ophaal')) db.exec("ALTER TABLE bestellinks ADD COLUMN ophaal TEXT NOT NULL DEFAULT 'particulier'");

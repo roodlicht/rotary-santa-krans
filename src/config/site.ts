@@ -75,9 +75,11 @@ export const donatieId = 'donatie';
  * deadlineIso: laatste besteldatum (daarna alleen nog doneren).
  */
 export type Klanttype = 'particulier' | 'zakelijk';
+/** Waar een bestelling wordt opgehaald: het moment van een klantgroep, of bij een winkel van De Jong DELI (via een bedrijvenlink). */
+export type OphaalType = Klanttype | 'deli-breda' | 'deli-teteringen';
 
 export type Moment = {
-  type: Klanttype;
+  type: OphaalType;
   label: string;
   deadlineIso: string;   // laatste besteltijdstip (daarna alleen nog doneren)
   deadlineTxt: string;   // zo getoond op de site
@@ -117,6 +119,46 @@ export const momenten: Record<Klanttype, Moment> = {
     ophaalMaand: 'dec',
   },
 };
+
+/*
+ * Eenmalige bestellinks voor bedrijven na hun deadline, aan te maken in het
+ * beheer (/b/<code>). Elke link werkt voor één betaalde bestelling en uiterlijk
+ * tot totIso. Zo'n bestelling blijft zakelijk (factuur op bedrijfsnaam) maar
+ * haalt af op het moment van de particulieren.
+ */
+export const bedrijvenLink = {
+  totIso: '2026-12-16T23:59:59+01:00',
+  totTxt: 'woensdag 16 december',
+  ophaalMoment: 'particulier' as Klanttype,
+};
+
+/**
+ * Ophalen bij De Jong DELI (vinkje bij het aanmaken van een bedrijvenlink).
+ * De klant kiest op het bestelformulier zelf de winkel; het tijdstip gaat in
+ * overleg met de winkel. Elke winkel is een eigen groep in het beheer.
+ */
+const deli = (type: 'deli-breda' | 'deli-teteringen', plaats: string, adres: string): Moment => ({
+  type,
+  label: `De Jong DELI ${plaats}`,
+  deadlineIso: '2026-12-16T23:59:59+01:00',
+  deadlineTxt: 'woensdag 16 december',
+  ophalenTxt: `bij De Jong DELI ${plaats}, tijdstip in overleg`,
+  ophaalKort: `De Jong DELI ${plaats}`,
+  ophaalTijd: 'in overleg',
+  adres,
+  ophaalDag: 'DELI',
+  ophaalMaand: plaats.toLowerCase(),
+});
+export const deliLocaties = {
+  'deli-breda': deli('deli-breda', 'Breda', 'Nieuwe Boschstraat 2, 4811 CW Breda'),
+  'deli-teteringen': deli('deli-teteringen', 'Teteringen', 'Adriaan Oomenstraat 1a, 4847 DH Teteringen'),
+};
+export type DeliLocatie = keyof typeof deliLocaties;
+/** Ophaalkeuze van een bedrijvenlink: 22 december (standaard) of De Jong DELI, waarbij de klant de winkel kiest. */
+export type LinkOphaal = 'particulier' | 'deli';
+export const isDeli = (t: string | null | undefined): t is DeliLocatie => !!t && Object.hasOwn(deliLocaties, t);
+
+export const ophaalMomenten: Record<OphaalType, Moment> = { ...momenten, ...deliLocaties };
 
 /* Betaling (punt 3/10). Alleen iDEAL en Wero, geen creditcard. */
 export const betaling = {

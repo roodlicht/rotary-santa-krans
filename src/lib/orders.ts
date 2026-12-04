@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
-import { producten, momenten, factuur, kransId, stolId, donatieId, maxAantal, type Klanttype } from '../config/site';
+import { markeerLinkGebruikt } from './bedrijvenlink';
+import { producten, momenten, ophaalMomenten, isDeli, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType } from '../config/site';
 
 export type OrderInput = {
   klanttype: Klanttype;
@@ -38,6 +39,7 @@ export type OrderRow = {
   mollie_id: string | null;
   betaald_op: string | null;
   token: string | null;
+  link_code: string | null;
 };
 
 export type ItemRow = {
@@ -66,7 +68,14 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
  * donatie (geen krans/stol) is er geen ophaalmoment (punt 1). Na de deadline
  * zijn producten geweigerd, donaties niet (punt 7).
  */
-export function maakBestelling(input: OrderInput, nu = new Date()): { id: string; totaalCent: number; token: string } {
+export function maakBestelling(
+  input: OrderInput,
+  nu = new Date(),
+  // Geldige eenmalige bedrijvenlink; ophaal leeg = DELI-link waarbij de klant nog geen winkel koos.
+  opties: { bedrijvenLink?: { code: string; ophaal?: OphaalType } } = {},
+): { id: string; totaalCent: number; token: string } {
+  // Via de geheime bedrijvenlink: zakelijk bestellen tot de latere datum, afhalen op het moment van de particulieren.
+  const viaLink = !!opties.bedrijvenLink && input.klanttype === 'zakelijk';
   const regels = producten
     .map((p) => {
       const aantal = Math.max(0, Math.floor(Number(input.aantallen[p.id]) || 0));
@@ -80,7 +89,8 @@ export function maakBestelling(input: OrderInput, nu = new Date()): { id: string
   const totaalCent = regels.reduce((s, r) => s + r.regel_cent, 0);
   if (totaalCent <= 0) throw new BestelFout('Kies minimaal één product of donatie.');
 
-  if (aantalProducten > 0 && termijnVerlopen(input.klanttype, nu)) {
+  const verlopen = viaLink ? nu.getTime() > new Date(bedrijvenLink.totIso).getTime() : termijnVerlopen(input.klanttype, nu);
+  if (aantalProducten > 0 && verlopen) {
     throw new BestelFout('De besteltermijn is verlopen. Doneren kan nog wel.');
   }
 
@@ -89,16 +99,20 @@ export function maakBestelling(input: OrderInput, nu = new Date()): { id: string
     throw new BestelFout('Vul de bedrijfsnaam en het volledige factuuradres in.');
   }
 
+  if (viaLink && aantalProducten > 0 && !opties.bedrijvenLink!.ophaal) {
+    throw new BestelFout('Kies bij welke winkel van De Jong DELI je je bestelling ophaalt.');
+  }
+
   // Ophaalmoment alleen bij fysieke producten.
-  const moment = aantalProducten > 0 ? momenten[input.klanttype] : null;
+  const moment = aantalProducten > 0 ? ophaalMomenten[viaLink ? opties.bedrijvenLink!.ophaal : input.klanttype] : null;
   const id = nieuwOrderId();
   const token = randomBytes(16).toString('hex');
 
   const insertOrder = db.prepare(`
     INSERT INTO orders (id, created_at, status, klanttype, naam, email, telefoon, bedrijfsnaam, kvk, straat, postcode, plaats, opmerking,
-      ophaal_type, ophaal_label, ophaal_iso, subtotaal_cent, totaal_cent, token)
+      ophaal_type, ophaal_label, ophaal_iso, subtotaal_cent, totaal_cent, token, link_code)
     VALUES (@id, @created_at, 'pending', @klanttype, @naam, @email, @telefoon, @bedrijfsnaam, @kvk, @straat, @postcode, @plaats, @opmerking,
-      @ophaal_type, @ophaal_label, @ophaal_iso, @subtotaal_cent, @totaal_cent, @token)
+      @ophaal_type, @ophaal_label, @ophaal_iso, @subtotaal_cent, @totaal_cent, @token, @link_code)
   `);
   const insertItem = db.prepare(`
     INSERT INTO order_items (order_id, product_id, naam, stukprijs_cent, aantal, regel_cent)
@@ -121,10 +135,12 @@ export function maakBestelling(input: OrderInput, nu = new Date()): { id: string
       opmerking: input.opmerking || null,
       ophaal_type: moment ? moment.type : null,
       ophaal_label: moment ? moment.ophalenTxt : null,
-      ophaal_iso: moment ? moment.deadlineIso : null,
+      // Sorteersleutel; de DELI-winkels komen na de particulieren.
+      ophaal_iso: moment ? (isDeli(moment.type) ? `2026-12-23-${moment.type}` : moment.deadlineIso) : null,
       subtotaal_cent: totaalCent,
       totaal_cent: totaalCent,
       token,
+      link_code: viaLink ? opties.bedrijvenLink!.code : null,
     });
     for (const r of regels) insertItem.run({ order_id: id, ...r });
   })();
@@ -152,7 +168,12 @@ export function setMollieId(orderId: string, mollieId: string): void {
 }
 export function markeerStatus(orderId: string, status: string): void {
   const betaald = status === 'paid' ? new Date().toISOString() : null;
-  if (betaald) db.prepare('UPDATE orders SET status = ?, betaald_op = ? WHERE id = ?').run(status, betaald, orderId);
+  if (betaald) {
+    db.prepare('UPDATE orders SET status = ?, betaald_op = ? WHERE id = ?').run(status, betaald, orderId);
+    // Besteld via een eenmalige bedrijvenlink: die link werkt nu niet meer.
+    const code = getOrder(orderId)?.link_code;
+    if (code) markeerLinkGebruikt(code, orderId);
+  }
   else db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, orderId);
 }
 
@@ -179,10 +200,10 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
   for (const o of orders) {
     const key = o.ophaal_type || 'donatie';
     if (!groepen.has(key)) {
-      const m = o.ophaal_type ? momenten[o.ophaal_type as Klanttype] : null;
+      const m = o.ophaal_type ? ophaalMomenten[o.ophaal_type as OphaalType] : null;
       groepen.set(key, {
         type: o.ophaal_type,
-        label: m ? `${m.label} — afhalen ${m.ophalenTxt}` : 'Alleen donatie (geen ophaling)',
+        label: m ? (isDeli(m.type) ? `${m.label} — ${m.adres}, tijdstip in overleg` : `${m.label} — afhalen ${m.ophalenTxt}`) : 'Alleen donatie (geen ophaling)',
         iso: o.ophaal_iso || '9999',
         producten: new Map(),
         bestellingen: 0,
