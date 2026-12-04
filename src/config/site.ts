@@ -134,17 +134,17 @@ export const bedrijvenLink = {
 
 /**
  * Ophalen bij De Jong DELI (vinkje bij het aanmaken van een bedrijvenlink).
- * De klant kiest op het bestelformulier zelf de winkel; het tijdstip gaat in
- * overleg met de winkel. Elke winkel is een eigen groep in het beheer.
+ * De klant kiest op het bestelformulier zelf de winkel. Het ophaaltijdstip is
+ * al met het bedrijf afgesproken. Elke winkel is een eigen groep in het beheer.
  */
 const deli = (type: 'deli-breda' | 'deli-teteringen', plaats: string, adres: string): Moment => ({
   type,
   label: `De Jong DELI ${plaats}`,
   deadlineIso: '2026-12-16T23:59:59+01:00',
   deadlineTxt: 'woensdag 16 december',
-  ophalenTxt: `bij De Jong DELI ${plaats}, tijdstip in overleg`,
+  ophalenTxt: `bij De Jong DELI ${plaats}`,
   ophaalKort: `De Jong DELI ${plaats}`,
-  ophaalTijd: 'in overleg',
+  ophaalTijd: 'zoals afgesproken',
   adres,
   ophaalDag: 'DELI',
   ophaalMaand: plaats.toLowerCase(),
