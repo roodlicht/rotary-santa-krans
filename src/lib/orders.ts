@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
 import { markeerLinkGebruikt } from './bedrijvenlink';
-import { producten, momenten, ophaalMomenten, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType } from '../config/site';
+import { producten, momenten, ophaalMomenten, isDeli, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType } from '../config/site';
 
 export type OrderInput = {
   klanttype: Klanttype;
@@ -130,8 +130,8 @@ export function maakBestelling(
       opmerking: input.opmerking || null,
       ophaal_type: moment ? moment.type : null,
       ophaal_label: moment ? moment.ophalenTxt : null,
-      // Sorteersleutel; 'bakker' komt na de particulieren.
-      ophaal_iso: moment ? (moment.type === 'bakker' ? '2026-12-23' : moment.deadlineIso) : null,
+      // Sorteersleutel; de DELI-winkels komen na de particulieren.
+      ophaal_iso: moment ? (isDeli(moment.type) ? `2026-12-23-${moment.type}` : moment.deadlineIso) : null,
       subtotaal_cent: totaalCent,
       totaal_cent: totaalCent,
       token,
@@ -198,7 +198,7 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
       const m = o.ophaal_type ? ophaalMomenten[o.ophaal_type as OphaalType] : null;
       groepen.set(key, {
         type: o.ophaal_type,
-        label: m ? `${m.label} — afhalen ${m.ophalenTxt}` : 'Alleen donatie (geen ophaling)',
+        label: m ? (isDeli(m.type) ? `${m.label} — ${m.adres}, tijdstip in overleg` : `${m.label} — afhalen ${m.ophalenTxt}`) : 'Alleen donatie (geen ophaling)',
         iso: o.ophaal_iso || '9999',
         producten: new Map(),
         bestellingen: 0,

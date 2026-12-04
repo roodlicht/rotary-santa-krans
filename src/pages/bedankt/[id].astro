@@ -55,7 +55,7 @@ const voornaam = order?.naam.split(' ')[0] || '';
         {moment && (
           <div class="pickup">
             <div class="d"><b>{moment.ophaalDag}</b><small>{moment.ophaalMaand}</small></div>
-            <div><b>Afhalen: {moment.ophalenTxt}</b><p>{moment.geenRoute ? moment.adres : <a href={routeUrl(moment.adres)} target="_blank" rel="noopener">{moment.adres}</a>}. Neem je bestelnummer {order.id} mee.</p></div>
+            <div><b>Afhalen: {moment.ophalenTxt}</b><p><a href={routeUrl(moment.adres)} target="_blank" rel="noopener">{moment.adres}</a>. Neem je bestelnummer {order.id} mee.</p></div>
           </div>
         )}
         <div class="ctas" style="margin-top:8px">

@@ -54,7 +54,7 @@ db.exec(`
     status      TEXT NOT NULL DEFAULT 'open', -- 'open' | 'gebruikt' | 'ingetrokken'
     order_id    TEXT,                     -- de betaalde bestelling die de link heeft gebruikt
     gebruikt_op TEXT,
-    ophaal      TEXT NOT NULL DEFAULT 'particulier' -- 'particulier' (22 dec) of 'bakker'
+    ophaal      TEXT NOT NULL DEFAULT 'particulier' -- 'particulier' (22 dec), 'deli-breda' of 'deli-teteringen'
   );
 
   CREATE INDEX IF NOT EXISTS idx_orders_ophaal ON orders(ophaal_iso);

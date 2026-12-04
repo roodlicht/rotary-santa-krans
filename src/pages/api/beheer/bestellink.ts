@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { sessieGeldig, COOKIE_NAAM } from '../../../lib/auth';
 import { maakLink, trekLinkIn } from '../../../lib/bedrijvenlink';
+import { isDeli } from '../../../config/site';
 
 export const prerender = false;
 
@@ -10,7 +11,8 @@ export const POST: APIRoute = async ({ cookies, request, redirect }) => {
   const form = await request.formData();
   const actie = form.get('actie')?.toString();
   if (actie === 'maak') {
-    const ophaal = form.get('bakker') ? 'bakker' : 'particulier';
+    const keuze = form.get('ophaal')?.toString();
+    const ophaal = isDeli(keuze) ? keuze : 'particulier';
     const code = maakLink((form.get('notitie')?.toString() || '').trim(), ophaal);
     return redirect(`/beheer?nieuwelink=${code}#links`, 303);
   }
