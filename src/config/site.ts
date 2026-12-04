@@ -119,10 +119,10 @@ export const momenten: Record<Klanttype, Moment> = {
 };
 
 /*
- * Geheime bestellink voor bedrijven na hun deadline. Werkt alleen als in Plesk
- * BEDRIJVEN_LINK_CODE is ingesteld; de link is dan /b/<code>. Zo'n bestelling
- * blijft zakelijk (factuur op bedrijfsnaam) maar haalt af op het moment van
- * de particulieren, omdat het ophaalmoment voor bedrijven dan al voorbij is.
+ * Eenmalige bestellinks voor bedrijven na hun deadline, aan te maken in het
+ * beheer (/b/<code>). Elke link werkt voor één betaalde bestelling en uiterlijk
+ * tot totIso. Zo'n bestelling blijft zakelijk (factuur op bedrijfsnaam) maar
+ * haalt af op het moment van de particulieren.
  */
 export const bedrijvenLink = {
   totIso: '2026-12-16T23:59:59+01:00',

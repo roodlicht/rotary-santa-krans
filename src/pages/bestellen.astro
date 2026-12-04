@@ -2,14 +2,14 @@
 export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { producten, momenten, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
-import { bedrijvenLinkGeldig, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
+import { linkGeldig, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
 import { MAX } from '../lib/invoer';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
 const stol = producten.find((p) => p.id === 'stol')!;
 const donatie = producten.find((p) => p.id === 'donatie')!;
-const viaLink = bedrijvenLinkGeldig(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
+const viaLink = linkGeldig(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
 const startZakelijk = viaLink || Astro.url.searchParams.get('zakelijk') === '1';
 // Via de geheime link: bedrijven bestellen langer door en halen af op het moment van de particulieren.
 const ophaalZakelijk = viaLink ? momenten[bedrijvenLink.ophaalMoment] : momenten.zakelijk;

@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
+import { markeerLinkGebruikt } from './bedrijvenlink';
 import { producten, momenten, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype } from '../config/site';
 
 export type OrderInput = {
@@ -38,6 +39,7 @@ export type OrderRow = {
   mollie_id: string | null;
   betaald_op: string | null;
   token: string | null;
+  link_code: string | null;
 };
 
 export type ItemRow = {
@@ -69,7 +71,7 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
 export function maakBestelling(
   input: OrderInput,
   nu = new Date(),
-  opties: { bedrijvenLink?: boolean } = {},
+  opties: { bedrijvenLink?: string } = {}, // code van een geldige eenmalige bedrijvenlink
 ): { id: string; totaalCent: number; token: string } {
   // Via de geheime bedrijvenlink: zakelijk bestellen tot de latere datum, afhalen op het moment van de particulieren.
   const viaLink = !!opties.bedrijvenLink && input.klanttype === 'zakelijk';
@@ -103,9 +105,9 @@ export function maakBestelling(
 
   const insertOrder = db.prepare(`
     INSERT INTO orders (id, created_at, status, klanttype, naam, email, telefoon, bedrijfsnaam, kvk, straat, postcode, plaats, opmerking,
-      ophaal_type, ophaal_label, ophaal_iso, subtotaal_cent, totaal_cent, token)
+      ophaal_type, ophaal_label, ophaal_iso, subtotaal_cent, totaal_cent, token, link_code)
     VALUES (@id, @created_at, 'pending', @klanttype, @naam, @email, @telefoon, @bedrijfsnaam, @kvk, @straat, @postcode, @plaats, @opmerking,
-      @ophaal_type, @ophaal_label, @ophaal_iso, @subtotaal_cent, @totaal_cent, @token)
+      @ophaal_type, @ophaal_label, @ophaal_iso, @subtotaal_cent, @totaal_cent, @token, @link_code)
   `);
   const insertItem = db.prepare(`
     INSERT INTO order_items (order_id, product_id, naam, stukprijs_cent, aantal, regel_cent)
@@ -132,6 +134,7 @@ export function maakBestelling(
       subtotaal_cent: totaalCent,
       totaal_cent: totaalCent,
       token,
+      link_code: viaLink ? opties.bedrijvenLink : null,
     });
     for (const r of regels) insertItem.run({ order_id: id, ...r });
   })();
@@ -159,7 +162,12 @@ export function setMollieId(orderId: string, mollieId: string): void {
 }
 export function markeerStatus(orderId: string, status: string): void {
   const betaald = status === 'paid' ? new Date().toISOString() : null;
-  if (betaald) db.prepare('UPDATE orders SET status = ?, betaald_op = ? WHERE id = ?').run(status, betaald, orderId);
+  if (betaald) {
+    db.prepare('UPDATE orders SET status = ?, betaald_op = ? WHERE id = ?').run(status, betaald, orderId);
+    // Besteld via een eenmalige bedrijvenlink: die link werkt nu niet meer.
+    const code = getOrder(orderId)?.link_code;
+    if (code) markeerLinkGebruikt(code, orderId);
+  }
   else db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, orderId);
 }
 

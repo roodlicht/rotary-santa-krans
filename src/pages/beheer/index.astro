@@ -4,7 +4,9 @@ import Base from '../../layouts/Base.astro';
 import { betaaldeBestellingen, uitgifteOverzicht } from '../../lib/orders';
 import { db } from '../../lib/db';
 import { euroPrefix } from '../../lib/money';
-import { producten, momenten, type Klanttype } from '../../config/site';
+import { producten, momenten, bedrijvenLink, type Klanttype } from '../../config/site';
+import { alleLinks, linkVerlopen } from '../../lib/bedrijvenlink';
+import { getBaseUrl } from '../../lib/url';
 
 const orders = betaaldeBestellingen();
 const overzicht = uitgifteOverzicht();
@@ -20,6 +22,13 @@ const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) =
 const andereGroep = (type: string): Klanttype => (type === 'zakelijk' ? 'particulier' : 'zakelijk');
 const verplaatst = Astro.url.searchParams.get('verplaatst');
 const verplaatstOrder = verplaatst ? orders.find((o) => o.id === verplaatst) : undefined;
+const links = alleLinks();
+const nieuweLink = links.find((l) => l.code === Astro.url.searchParams.get('nieuwelink') && l.status === 'open')?.code;
+const basis = getBaseUrl(Astro.request, Astro.url);
+const linkUrl = (code: string) => `${basis}/b/${code}`;
+const linksVerlopen = linkVerlopen();
+const linkStatus = (l: (typeof links)[number]) =>
+  l.status === 'gebruikt' ? `gebruikt (${l.order_id})` : l.status === 'ingetrokken' ? 'ingetrokken' : linksVerlopen ? 'verlopen' : 'open';
 ---
 <Base title="Beheer — bestellingen" noindex={true}>
   <section class="wrap" style="padding-top:40px;padding-bottom:80px">
@@ -79,6 +88,51 @@ const verplaatstOrder = verplaatst ? orders.find((o) => o.id === verplaatst) : u
         <details><summary style="cursor:pointer;color:var(--red);font-weight:600">E-mailadressen van deze groep</summary><textarea readonly rows="2" style="margin-top:8px;width:100%;font-size:14px">{emailsVan(m.type)}</textarea></details>
       </div>
     ))}
+
+    <h2 id="links" style="font-size:30px;margin-top:30px">Bestellinks voor bedrijven</h2>
+    <p style="color:var(--muted)">Een link waarmee een bedrijf na de deadline toch zakelijk kan bestellen. Elke link werkt voor één betaalde bestelling en uiterlijk tot en met {bedrijvenLink.totTxt}. Afhalen op {momenten[bedrijvenLink.ophaalMoment].ophalenTxt}, {momenten[bedrijvenLink.ophaalMoment].adres}.</p>
+    {nieuweLink && (
+      <div class="infocard" style="background:#e3f0e3;color:#2F5A3E;margin:12px 0;gap:8px">
+        <b>Nieuwe link gemaakt. Kopieer hem en stuur hem naar het bedrijf:</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="nieuwe-link" readonly value={linkUrl(nieuweLink)} style="flex:1;min-width:240px;font-size:15px;padding:8px 10px" onclick="this.select()" />
+          <button class="btn btn-o" type="button" style="padding:8px 14px;font-size:14px" onclick="navigator.clipboard.writeText(document.getElementById('nieuwe-link').value).then(()=>{this.textContent='Gekopieerd ✓'})">Kopieer</button>
+        </div>
+      </div>
+    )}
+    {linksVerlopen
+      ? <p style="color:var(--muted)">De einddatum is voorbij; nieuwe links werken niet meer.</p>
+      : (
+        <form method="post" action="/api/beheer/bestellink" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
+          <input type="hidden" name="actie" value="maak" />
+          <input name="notitie" maxlength="120" placeholder="Voor wie? (optioneel, bv. bedrijfsnaam)" style="flex:1;min-width:240px;font-size:15px;padding:10px 12px" />
+          <button class="btn btn-r" type="submit" style="padding:10px 18px;font-size:15px">Nieuwe link maken</button>
+        </form>
+      )}
+    {links.length > 0 && (
+      <div style="overflow-x:auto">
+        <table class="data">
+          <thead><tr><th>Gemaakt</th><th>Voor</th><th>Link</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {links.map((l) => (
+              <tr>
+                <td>{new Date(l.created_at).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td>{l.notitie || '—'}</td>
+                <td style="font-family:monospace;font-size:13px">{l.status === 'open' && !linksVerlopen ? linkUrl(l.code) : `…/b/${l.code}`}</td>
+                <td><span class={`badge ${l.status === 'gebruikt' ? 'paid' : l.status === 'open' && !linksVerlopen ? 'pending' : 'failed'}`}>{linkStatus(l)}</span></td>
+                <td>{l.status === 'open' && (
+                  <form method="post" action="/api/beheer/bestellink" onsubmit="return confirm('Deze link intrekken? Hij werkt daarna niet meer.')">
+                    <input type="hidden" name="actie" value="intrekken" />
+                    <input type="hidden" name="code" value={l.code} />
+                    <button class="btn btn-o" type="submit" style="padding:4px 10px;font-size:12px">Intrekken</button>
+                  </form>
+                )}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
 
     <h2 id="alle" style="font-size:30px;margin-top:30px">Alle betaalde bestellingen</h2>
     <div style="overflow-x:auto">

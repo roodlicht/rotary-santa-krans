@@ -1,16 +1,19 @@
 import type { APIRoute } from 'astro';
-import { bedrijvenLinkGeldig, BEDRIJVEN_COOKIE } from '../../lib/bedrijvenlink';
+import { linkGeldig, BEDRIJVEN_COOKIE } from '../../lib/bedrijvenlink';
 import { bedrijvenLink } from '../../config/site';
 
 export const prerender = false;
 
 /**
- * Geheime link voor bedrijven: zet een cookie en stuurt door naar het
- * bestelformulier. De code staat daarna niet meer in de adresbalk, dus ook
- * niet in de statistieken of in een doorgestuurde schermafbeelding.
+ * Eenmalige bestellink voor bedrijven: zet een cookie en stuurt door naar het
+ * bestelformulier. De code staat daarna niet meer in de adresbalk (en dus niet
+ * in de statistieken). Ongeldige of gebruikte link: gewoon het bestelformulier.
  */
 export const GET: APIRoute = ({ params, cookies, redirect }) => {
-  if (!bedrijvenLinkGeldig(params.code)) return redirect('/bestellen', 302);
+  if (!linkGeldig(params.code)) {
+    cookies.delete(BEDRIJVEN_COOKIE, { path: '/' });
+    return redirect('/bestellen', 302);
+  }
   cookies.set(BEDRIJVEN_COOKIE, params.code!, {
     path: '/',
     httpOnly: true,
