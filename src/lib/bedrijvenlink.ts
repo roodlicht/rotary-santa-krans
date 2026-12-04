@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { db } from './db';
-import { bedrijvenLink, type OphaalType } from '../config/site';
+import { bedrijvenLink, type LinkOphaal } from '../config/site';
 
 /**
  * Eenmalige bestellinks voor bedrijven na hun deadline. Je maakt ze aan in het
@@ -16,12 +16,12 @@ export type Bestellink = {
   status: 'open' | 'gebruikt' | 'ingetrokken';
   order_id: string | null;
   gebruikt_op: string | null;
-  ophaal: OphaalType;
+  ophaal: LinkOphaal;
 };
 
 export const linkVerlopen = (nu = Date.now()) => nu > new Date(bedrijvenLink.totIso).getTime();
 
-export function maakLink(notitie: string, ophaal: OphaalType = bedrijvenLink.ophaalMoment): string {
+export function maakLink(notitie: string, ophaal: LinkOphaal = 'particulier'): string {
   const code = randomBytes(9).toString('base64url'); // 12 tekens, niet te raden
   db.prepare('INSERT INTO bestellinks (code, created_at, notitie, ophaal) VALUES (?, ?, ?, ?)')
     .run(code, new Date().toISOString(), notitie.slice(0, 120) || null, ophaal);

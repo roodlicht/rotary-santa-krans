@@ -71,7 +71,8 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
 export function maakBestelling(
   input: OrderInput,
   nu = new Date(),
-  opties: { bedrijvenLink?: { code: string; ophaal: OphaalType } } = {}, // geldige eenmalige bedrijvenlink
+  // Geldige eenmalige bedrijvenlink; ophaal leeg = DELI-link waarbij de klant nog geen winkel koos.
+  opties: { bedrijvenLink?: { code: string; ophaal?: OphaalType } } = {},
 ): { id: string; totaalCent: number; token: string } {
   // Via de geheime bedrijvenlink: zakelijk bestellen tot de latere datum, afhalen op het moment van de particulieren.
   const viaLink = !!opties.bedrijvenLink && input.klanttype === 'zakelijk';
@@ -96,6 +97,10 @@ export function maakBestelling(
   const isZakelijk = input.klanttype === 'zakelijk';
   if (isZakelijk && (!input.bedrijfsnaam?.trim() || !input.straat?.trim() || !input.postcode?.trim() || !input.plaats?.trim())) {
     throw new BestelFout('Vul de bedrijfsnaam en het volledige factuuradres in.');
+  }
+
+  if (viaLink && aantalProducten > 0 && !opties.bedrijvenLink!.ophaal) {
+    throw new BestelFout('Kies bij welke winkel van De Jong DELI je je bestelling ophaalt.');
   }
 
   // Ophaalmoment alleen bij fysieke producten.

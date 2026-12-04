@@ -133,9 +133,9 @@ export const bedrijvenLink = {
 };
 
 /**
- * Ophalen bij De Jong DELI (keuze bij het aanmaken van een bedrijvenlink).
- * De locatie spreek je vooraf af met het bedrijf; het tijdstip gaat in overleg
- * met de winkel. Elke winkel is een eigen groep in het beheer.
+ * Ophalen bij De Jong DELI (vinkje bij het aanmaken van een bedrijvenlink).
+ * De klant kiest op het bestelformulier zelf de winkel; het tijdstip gaat in
+ * overleg met de winkel. Elke winkel is een eigen groep in het beheer.
  */
 const deli = (type: 'deli-breda' | 'deli-teteringen', plaats: string, adres: string): Moment => ({
   type,
@@ -154,6 +154,8 @@ export const deliLocaties = {
   'deli-teteringen': deli('deli-teteringen', 'Teteringen', 'Adriaan Oomenstraat 1a, 4847 DH Teteringen'),
 };
 export type DeliLocatie = keyof typeof deliLocaties;
+/** Ophaalkeuze van een bedrijvenlink: 22 december (standaard) of De Jong DELI, waarbij de klant de winkel kiest. */
+export type LinkOphaal = 'particulier' | 'deli';
 export const isDeli = (t: string | null | undefined): t is DeliLocatie => !!t && Object.hasOwn(deliLocaties, t);
 
 export const ophaalMomenten: Record<OphaalType, Moment> = { ...momenten, ...deliLocaties };
