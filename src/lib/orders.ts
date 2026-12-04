@@ -203,7 +203,7 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
       const m = o.ophaal_type ? ophaalMomenten[o.ophaal_type as OphaalType] : null;
       groepen.set(key, {
         type: o.ophaal_type,
-        label: m ? (isDeli(m.type) ? `${m.label} — ${m.adres}, tijdstip in overleg` : `${m.label} — afhalen ${m.ophalenTxt}`) : 'Alleen donatie (geen ophaling)',
+        label: m ? (isDeli(m.type) ? `${m.label} — ${m.adres}` : `${m.label} — afhalen ${m.ophalenTxt}`) : 'Alleen donatie (geen ophaling)',
         iso: o.ophaal_iso || '9999',
         producten: new Map(),
         bestellingen: 0,

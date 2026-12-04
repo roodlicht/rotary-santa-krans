@@ -90,7 +90,7 @@ const linkStatus = (l: (typeof links)[number]) =>
     ))}
 
     <h2 id="links" style="font-size:30px;margin-top:30px">Bestellinks voor bedrijven</h2>
-    <p style="color:var(--muted)">Een link waarmee een bedrijf na de deadline toch zakelijk kan bestellen. Elke link werkt voor één betaalde bestelling en uiterlijk tot en met {bedrijvenLink.totTxt}. Standaard afhalen op {momenten[bedrijvenLink.ophaalMoment].ophalenTxt}, {momenten[bedrijvenLink.ophaalMoment].adres}; vink De Jong DELI aan als het bedrijf daar ophaalt: de klant kiest dan zelf Breda of Teteringen (tijdstip in overleg met de winkel; elke winkel is een eigen groep hierboven).</p>
+    <p style="color:var(--muted)">Een link waarmee een bedrijf na de deadline toch zakelijk kan bestellen. Elke link werkt voor één betaalde bestelling en uiterlijk tot en met {bedrijvenLink.totTxt}. Standaard afhalen op {momenten[bedrijvenLink.ophaalMoment].ophalenTxt}, {momenten[bedrijvenLink.ophaalMoment].adres}; vink De Jong DELI aan als het bedrijf daar ophaalt: de klant kiest dan zelf Breda of Teteringen (elke winkel is een eigen groep hierboven).</p>
     {nieuweLink && (
       <div class="infocard" style="background:#e3f0e3;color:#2F5A3E;margin:12px 0;gap:8px">
         <b>Nieuwe link gemaakt. Kopieer hem en stuur hem naar het bedrijf:</b>

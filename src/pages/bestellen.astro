@@ -15,7 +15,7 @@ const bijDeli = link?.ophaal === 'deli';
 const startZakelijk = viaLink || Astro.url.searchParams.get('zakelijk') === '1';
 // Via de geheime link: bedrijven bestellen langer door en halen af op het moment van de
 // particulieren, of bij De Jong DELI (dan kiest de klant hieronder de winkel).
-const deliAlgemeen = { ophalenTxt: 'bij De Jong DELI in Breda of Teteringen, tijdstip in overleg', ophaalDag: 'DELI', ophaalMaand: '', adres: 'Kies hierboven bij welke winkel je ophaalt.' };
+const deliAlgemeen = { ophalenTxt: 'bij De Jong DELI in Breda of Teteringen', ophaalDag: 'DELI', ophaalMaand: '', adres: 'Kies hierboven bij welke winkel je ophaalt.' };
 const ophaalZakelijk = bijDeli ? deliAlgemeen : link ? momenten[bedrijvenLink.ophaalMoment] : momenten.zakelijk;
 const deliKlant = (d: (typeof deliLocaties)[keyof typeof deliLocaties]) => ({ label: d.label, deadlineIso: bedrijvenLink.totIso, deadlineTxt: bedrijvenLink.totTxt, pickupTxt: d.ophalenTxt, day: d.ophaalDag, mon: d.ophaalMaand, adres: d.adres });
 const zakelijkDeadlineIso = viaLink ? bedrijvenLink.totIso : momenten.zakelijk.deadlineIso;
@@ -64,7 +64,7 @@ const clientData = {
         </label>
         <div class="closed" id="closed-banner" hidden></div>
         {viaLink && <div class="closed" style="background:#e3f0e3;color:#2F5A3E">Je bestelt via de speciale link voor bedrijven. Bestellen kan tot en met {bedrijvenLink.totTxt}. {bijDeli
-          ? 'Je haalt je bestelling op bij De Jong DELI. Kies hieronder bij welke winkel; het tijdstip spreek je af met de winkel (geef eventueel je voorkeur aan bij de opmerking).'
+          ? 'Je haalt je bestelling op bij De Jong DELI. Kies hieronder bij welke winkel.'
           : `Afhalen op ${ophaalZakelijk.ophalenTxt}, ${ophaalZakelijk.adres}.`}</div>}
         {bijDeli && (
           <fieldset id="deli-keuze" style="border:2px solid var(--line);border-radius:16px;padding:14px 18px 16px;margin-top:14px">
