@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { db } from './db';
-import { bedrijvenLink } from '../config/site';
+import { bedrijvenLink, type OphaalType } from '../config/site';
 
 /**
  * Eenmalige bestellinks voor bedrijven na hun deadline. Je maakt ze aan in het
@@ -16,22 +16,25 @@ export type Bestellink = {
   status: 'open' | 'gebruikt' | 'ingetrokken';
   order_id: string | null;
   gebruikt_op: string | null;
+  ophaal: OphaalType;
 };
 
 export const linkVerlopen = (nu = Date.now()) => nu > new Date(bedrijvenLink.totIso).getTime();
 
-export function maakLink(notitie: string): string {
+export function maakLink(notitie: string, ophaal: OphaalType = bedrijvenLink.ophaalMoment): string {
   const code = randomBytes(9).toString('base64url'); // 12 tekens, niet te raden
-  db.prepare('INSERT INTO bestellinks (code, created_at, notitie) VALUES (?, ?, ?)').run(code, new Date().toISOString(), notitie.slice(0, 120) || null);
+  db.prepare('INSERT INTO bestellinks (code, created_at, notitie, ophaal) VALUES (?, ?, ?, ?)')
+    .run(code, new Date().toISOString(), notitie.slice(0, 120) || null, ophaal);
   return code;
 }
 
-/** Of deze code nu een werkende link is: bestaat, nog niet gebruikt of ingetrokken, en vóór de einddatum. */
-export function linkGeldig(code: string | null | undefined, nu = Date.now()): boolean {
-  if (!code || code.length > 40 || linkVerlopen(nu)) return false;
-  const rij = db.prepare('SELECT status FROM bestellinks WHERE code = ?').get(code) as { status: string } | undefined;
-  return rij?.status === 'open';
+/** De link als die nu werkt (bestaat, niet gebruikt of ingetrokken, vóór de einddatum), anders undefined. */
+export function geldigeLink(code: string | null | undefined, nu = Date.now()): Bestellink | undefined {
+  if (!code || code.length > 40 || linkVerlopen(nu)) return undefined;
+  const rij = db.prepare('SELECT * FROM bestellinks WHERE code = ?').get(code) as Bestellink | undefined;
+  return rij?.status === 'open' ? rij : undefined;
 }
+export const linkGeldig = (code: string | null | undefined, nu = Date.now()) => !!geldigeLink(code, nu);
 
 /** Na een betaalde bestelling: de link waarmee besteld is, is daarna dood. */
 export function markeerLinkGebruikt(code: string, orderId: string): void {

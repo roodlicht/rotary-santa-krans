@@ -75,9 +75,11 @@ export const donatieId = 'donatie';
  * deadlineIso: laatste besteldatum (daarna alleen nog doneren).
  */
 export type Klanttype = 'particulier' | 'zakelijk';
+/** Waar een bestelling wordt opgehaald: het moment van een klantgroep, of bij de bakker (via een bedrijvenlink). */
+export type OphaalType = Klanttype | 'bakker';
 
 export type Moment = {
-  type: Klanttype;
+  type: OphaalType;
   label: string;
   deadlineIso: string;   // laatste besteltijdstip (daarna alleen nog doneren)
   deadlineTxt: string;   // zo getoond op de site
@@ -87,6 +89,7 @@ export type Moment = {
   adres: string;         // afhaaladres van dit moment
   ophaalDag: string;     // dagnummer, voor de datumbadge
   ophaalMaand: string;
+  geenRoute?: boolean;   // adres is geen vast adres: geen routelink tonen
 };
 
 export const momenten: Record<Klanttype, Moment> = {
@@ -129,6 +132,28 @@ export const bedrijvenLink = {
   totTxt: 'woensdag 16 december',
   ophaalMoment: 'particulier' as Klanttype,
 };
+
+/**
+ * Ophalen bij de bakker (keuze bij het aanmaken van een bedrijvenlink). De
+ * bakker heeft twee locaties; welke en wanneer wordt na overleg afgesproken
+ * en aan de bakker doorgegeven. Eigen groep in het beheer.
+ */
+export const ophaalBakker: Moment = {
+  type: 'bakker',
+  label: 'Ophalen bij de bakker',
+  deadlineIso: '2026-12-16T23:59:59+01:00',
+  deadlineTxt: 'woensdag 16 december',
+  ophalenTxt: 'bij De Jong DELI, in overleg',
+  ophaalKort: 'in overleg',
+  ophaalTijd: 'in overleg',
+  adres: 'De Jong DELI; locatie en tijdstip in overleg',
+  ophaalDag: 'DELI',
+  ophaalMaand: 'overleg',
+  geenRoute: true,
+};
+
+/** Alle ophaalmogelijkheden, voor het opzoeken van ophaal_type uit de database. */
+export const ophaalMomenten: Record<OphaalType, Moment> = { ...momenten, bakker: ophaalBakker };
 
 /* Betaling (punt 3/10). Alleen iDEAL en Wero, geen creditcard. */
 export const betaling = {

@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { betaaldeBestellingen, uitgifteOverzicht } from '../../lib/orders';
 import { db } from '../../lib/db';
 import { euroPrefix } from '../../lib/money';
-import { producten, momenten, bedrijvenLink, type Klanttype } from '../../config/site';
+import { producten, momenten, ophaalMomenten, bedrijvenLink, type Klanttype, type OphaalType } from '../../config/site';
 import { alleLinks, linkVerlopen } from '../../lib/bedrijvenlink';
 import { getBaseUrl } from '../../lib/url';
 
@@ -49,7 +49,7 @@ const linkStatus = (l: (typeof links)[number]) =>
     </div>
     {verplaatstOrder && (
       <p class="infocard" style="background:#e3f0e3;color:#2F5A3E;font-weight:600;margin:12px 0">
-        Bestelling {verplaatstOrder.id} haalt nu af bij {momenten[verplaatstOrder.ophaal_type as Klanttype].label.toLowerCase()}: {verplaatstOrder.ophaal_label}, {momenten[verplaatstOrder.ophaal_type as Klanttype].adres}. Laat het de klant zelf weten; er gaat geen automatische mail.
+        Bestelling {verplaatstOrder.id} haalt nu af bij {ophaalMomenten[verplaatstOrder.ophaal_type as OphaalType].label.toLowerCase()}: {verplaatstOrder.ophaal_label}, {ophaalMomenten[verplaatstOrder.ophaal_type as OphaalType].adres}. Laat het de klant zelf weten; er gaat geen automatische mail.
       </p>
     )}
     {aantalPending > 0 && <p style="color:var(--muted);font-size:15px">Daarnaast {aantalPending} onvoltooide (niet-betaalde) bestelling(en) — niet meegeteld.</p>}
@@ -76,8 +76,8 @@ const linkStatus = (l: (typeof links)[number]) =>
             <tbody>
               {ordersVan(m.type).map((o) => (
                 <tr>
-                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span>{o.ophaal_type && o.ophaal_type !== o.klanttype && <span class="badge pending" style="margin-left:4px">verplaatst</span>}</td>
-                  <td>{regels(o)}</td>
+                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span>{o.ophaal_type && o.ophaal_type !== 'bakker' && o.ophaal_type !== o.klanttype && <span class="badge pending" style="margin-left:4px">verplaatst</span>}</td>
+                  <td>{regels(o)}{o.opmerking && <><br /><span style="color:var(--muted);font-size:13px">“{o.opmerking}”</span></>}</td>
                   <td>{o.email}{o.telefoon ? ` · ${o.telefoon}` : ''}</td>
                   <td>{o.id}</td>
                 </tr>
@@ -90,7 +90,7 @@ const linkStatus = (l: (typeof links)[number]) =>
     ))}
 
     <h2 id="links" style="font-size:30px;margin-top:30px">Bestellinks voor bedrijven</h2>
-    <p style="color:var(--muted)">Een link waarmee een bedrijf na de deadline toch zakelijk kan bestellen. Elke link werkt voor één betaalde bestelling en uiterlijk tot en met {bedrijvenLink.totTxt}. Afhalen op {momenten[bedrijvenLink.ophaalMoment].ophalenTxt}, {momenten[bedrijvenLink.ophaalMoment].adres}.</p>
+    <p style="color:var(--muted)">Een link waarmee een bedrijf na de deadline toch zakelijk kan bestellen. Elke link werkt voor één betaalde bestelling en uiterlijk tot en met {bedrijvenLink.totTxt}. Standaard afhalen op {momenten[bedrijvenLink.ophaalMoment].ophalenTxt}, {momenten[bedrijvenLink.ophaalMoment].adres}; vink het vakje aan als het bedrijf bij De Jong DELI ophaalt (locatie en moment in overleg, eigen groep hieronder).</p>
     {nieuweLink && (
       <div class="infocard" style="background:#e3f0e3;color:#2F5A3E;margin:12px 0;gap:8px">
         <b>Nieuwe link gemaakt. Kopieer hem en stuur hem naar het bedrijf:</b>
@@ -106,18 +106,20 @@ const linkStatus = (l: (typeof links)[number]) =>
         <form method="post" action="/api/beheer/bestellink" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
           <input type="hidden" name="actie" value="maak" />
           <input name="notitie" maxlength="120" placeholder="Voor wie? (optioneel, bv. bedrijfsnaam)" style="flex:1;min-width:240px;font-size:15px;padding:10px 12px" />
+          <label style="display:flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap"><input type="checkbox" name="bakker" value="1" /> Ophalen bij De Jong DELI</label>
           <button class="btn btn-r" type="submit" style="padding:10px 18px;font-size:15px">Nieuwe link maken</button>
         </form>
       )}
     {links.length > 0 && (
       <div style="overflow-x:auto">
         <table class="data">
-          <thead><tr><th>Gemaakt</th><th>Voor</th><th>Link</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Gemaakt</th><th>Voor</th><th>Ophalen</th><th>Link</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {links.map((l) => (
               <tr>
                 <td>{new Date(l.created_at).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}</td>
                 <td>{l.notitie || '—'}</td>
+                <td>{l.ophaal === 'bakker' ? 'De Jong DELI' : momenten[bedrijvenLink.ophaalMoment].ophaalKort}</td>
                 <td style="font-family:monospace;font-size:13px">{l.status === 'open' && !linksVerlopen ? linkUrl(l.code) : `…/b/${l.code}`}</td>
                 <td><span class={`badge ${l.status === 'gebruikt' ? 'paid' : l.status === 'open' && !linksVerlopen ? 'pending' : 'failed'}`}>{linkStatus(l)}</span></td>
                 <td>{l.status === 'open' && (
@@ -148,7 +150,7 @@ const linkStatus = (l: (typeof links)[number]) =>
               <td>{regels(o)}</td>
               <td>
                 {o.ophaal_label || '— (alleen donatie)'}
-                {o.ophaal_type && (
+                {o.ophaal_type && o.ophaal_type !== 'bakker' && (
                   <form method="post" action="/api/beheer/ophaalmoment" style="margin-top:6px"
                     onsubmit={`return confirm('Bestelling ${o.id} verplaatsen naar het ophaalmoment van ${momenten[andereGroep(o.ophaal_type)].label.toLowerCase()} (${momenten[andereGroep(o.ophaal_type)].ophaalKort})?')`}>
                     <input type="hidden" name="id" value={o.id} />

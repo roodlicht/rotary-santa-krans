@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
 import { markeerLinkGebruikt } from './bedrijvenlink';
-import { producten, momenten, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype } from '../config/site';
+import { producten, momenten, ophaalMomenten, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType } from '../config/site';
 
 export type OrderInput = {
   klanttype: Klanttype;
@@ -71,7 +71,7 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
 export function maakBestelling(
   input: OrderInput,
   nu = new Date(),
-  opties: { bedrijvenLink?: string } = {}, // code van een geldige eenmalige bedrijvenlink
+  opties: { bedrijvenLink?: { code: string; ophaal: OphaalType } } = {}, // geldige eenmalige bedrijvenlink
 ): { id: string; totaalCent: number; token: string } {
   // Via de geheime bedrijvenlink: zakelijk bestellen tot de latere datum, afhalen op het moment van de particulieren.
   const viaLink = !!opties.bedrijvenLink && input.klanttype === 'zakelijk';
@@ -99,7 +99,7 @@ export function maakBestelling(
   }
 
   // Ophaalmoment alleen bij fysieke producten.
-  const moment = aantalProducten > 0 ? momenten[viaLink ? bedrijvenLink.ophaalMoment : input.klanttype] : null;
+  const moment = aantalProducten > 0 ? ophaalMomenten[viaLink ? opties.bedrijvenLink!.ophaal : input.klanttype] : null;
   const id = nieuwOrderId();
   const token = randomBytes(16).toString('hex');
 
@@ -130,11 +130,12 @@ export function maakBestelling(
       opmerking: input.opmerking || null,
       ophaal_type: moment ? moment.type : null,
       ophaal_label: moment ? moment.ophalenTxt : null,
-      ophaal_iso: moment ? moment.deadlineIso : null,
+      // Sorteersleutel; 'bakker' komt na de particulieren.
+      ophaal_iso: moment ? (moment.type === 'bakker' ? '2026-12-23' : moment.deadlineIso) : null,
       subtotaal_cent: totaalCent,
       totaal_cent: totaalCent,
       token,
-      link_code: viaLink ? opties.bedrijvenLink : null,
+      link_code: viaLink ? opties.bedrijvenLink!.code : null,
     });
     for (const r of regels) insertItem.run({ order_id: id, ...r });
   })();
@@ -194,7 +195,7 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
   for (const o of orders) {
     const key = o.ophaal_type || 'donatie';
     if (!groepen.has(key)) {
-      const m = o.ophaal_type ? momenten[o.ophaal_type as Klanttype] : null;
+      const m = o.ophaal_type ? ophaalMomenten[o.ophaal_type as OphaalType] : null;
       groepen.set(key, {
         type: o.ophaal_type,
         label: m ? `${m.label} — afhalen ${m.ophalenTxt}` : 'Alleen donatie (geen ophaling)',

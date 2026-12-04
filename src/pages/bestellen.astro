@@ -1,18 +1,20 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { producten, momenten, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
-import { linkGeldig, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
+import { producten, momenten, ophaalMomenten, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
+import { geldigeLink, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
 import { MAX } from '../lib/invoer';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
 const stol = producten.find((p) => p.id === 'stol')!;
 const donatie = producten.find((p) => p.id === 'donatie')!;
-const viaLink = linkGeldig(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
+const link = geldigeLink(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
+const viaLink = !!link;
+const bijBakker = link?.ophaal === 'bakker';
 const startZakelijk = viaLink || Astro.url.searchParams.get('zakelijk') === '1';
 // Via de geheime link: bedrijven bestellen langer door en halen af op het moment van de particulieren.
-const ophaalZakelijk = viaLink ? momenten[bedrijvenLink.ophaalMoment] : momenten.zakelijk;
+const ophaalZakelijk = link ? ophaalMomenten[link.ophaal] : momenten.zakelijk;
 const zakelijkDeadlineIso = viaLink ? bedrijvenLink.totIso : momenten.zakelijk.deadlineIso;
 if (viaLink) Astro.response.headers.set('Cache-Control', 'private, no-store');
 const zakelijkDeadlineTxt = viaLink ? `${bedrijvenLink.totTxt} (speciale link)` : momenten.zakelijk.deadlineTxt;
@@ -54,10 +56,12 @@ const clientData = {
         <p class="intro">Geef per product het aantal op.</p>
         <label class="toggle" id="biz-toggle">
           <input type="checkbox" id="biz" />
-          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {zakelijkDeadlineTxt}, afhalen op {ophaalZakelijk.ophalenTxt}{viaLink ? `, ${ophaalZakelijk.adres}` : ''}.</small></span>
+          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {zakelijkDeadlineTxt}, afhalen {bijBakker ? ophaalZakelijk.ophalenTxt : `op ${ophaalZakelijk.ophalenTxt}`}{viaLink && !bijBakker ? `, ${ophaalZakelijk.adres}` : ''}.</small></span>
         </label>
         <div class="closed" id="closed-banner" hidden></div>
-        {viaLink && <div class="closed" style="background:#e3f0e3;color:#2F5A3E">Je bestelt via de speciale link voor bedrijven. Bestellen kan tot en met {bedrijvenLink.totTxt}. Afhalen op {ophaalZakelijk.ophalenTxt}, {ophaalZakelijk.adres}.</div>}
+        {viaLink && <div class="closed" style="background:#e3f0e3;color:#2F5A3E">Je bestelt via de speciale link voor bedrijven. Bestellen kan tot en met {bedrijvenLink.totTxt}. {bijBakker
+          ? 'Je haalt je bestelling op bij De Jong DELI. Die heeft twee locaties: geef bij de opmerking aan welke locatie en welk moment je voorkeur heeft, dan stemmen we dat met de bakker af.'
+          : `Afhalen op ${ophaalZakelijk.ophalenTxt}, ${ophaalZakelijk.adres}.`}</div>}
 
         {[krans, stol, donatie].map((p) => (
           <div class="line">

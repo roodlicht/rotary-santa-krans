@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
-import { club, factuur, goedeDoel, meldingen, momenten, type Klanttype } from '../config/site';
+import { club, factuur, goedeDoel, meldingen, ophaalMomenten, type OphaalType } from '../config/site';
 
 /** Afhaaladres dat bij de bestelling hoort (leeg bij alleen een donatie). */
-const afhaalAdres = (order: OrderRow) => (order.ophaal_type ? momenten[order.ophaal_type as Klanttype]?.adres ?? '' : '');
+const afhaalAdres = (order: OrderRow) => (order.ophaal_type ? ophaalMomenten[order.ophaal_type as OphaalType]?.adres ?? '' : '');
 import { euroPrefix } from './money';
 import { maakFactuurPdf } from './invoice';
 import type { OrderRow, ItemRow } from './orders';
