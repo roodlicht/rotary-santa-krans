@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
-import { producten, momenten, factuur, kransId, stolId, donatieId, maxAantal, type Klanttype } from '../config/site';
+import { producten, momenten, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype } from '../config/site';
 
 export type OrderInput = {
   klanttype: Klanttype;
@@ -66,7 +66,13 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
  * donatie (geen krans/stol) is er geen ophaalmoment (punt 1). Na de deadline
  * zijn producten geweigerd, donaties niet (punt 7).
  */
-export function maakBestelling(input: OrderInput, nu = new Date()): { id: string; totaalCent: number; token: string } {
+export function maakBestelling(
+  input: OrderInput,
+  nu = new Date(),
+  opties: { bedrijvenLink?: boolean } = {},
+): { id: string; totaalCent: number; token: string } {
+  // Via de geheime bedrijvenlink: zakelijk bestellen tot de latere datum, afhalen op het moment van de particulieren.
+  const viaLink = !!opties.bedrijvenLink && input.klanttype === 'zakelijk';
   const regels = producten
     .map((p) => {
       const aantal = Math.max(0, Math.floor(Number(input.aantallen[p.id]) || 0));
@@ -80,7 +86,8 @@ export function maakBestelling(input: OrderInput, nu = new Date()): { id: string
   const totaalCent = regels.reduce((s, r) => s + r.regel_cent, 0);
   if (totaalCent <= 0) throw new BestelFout('Kies minimaal één product of donatie.');
 
-  if (aantalProducten > 0 && termijnVerlopen(input.klanttype, nu)) {
+  const verlopen = viaLink ? nu.getTime() > new Date(bedrijvenLink.totIso).getTime() : termijnVerlopen(input.klanttype, nu);
+  if (aantalProducten > 0 && verlopen) {
     throw new BestelFout('De besteltermijn is verlopen. Doneren kan nog wel.');
   }
 
@@ -90,7 +97,7 @@ export function maakBestelling(input: OrderInput, nu = new Date()): { id: string
   }
 
   // Ophaalmoment alleen bij fysieke producten.
-  const moment = aantalProducten > 0 ? momenten[input.klanttype] : null;
+  const moment = aantalProducten > 0 ? momenten[viaLink ? bedrijvenLink.ophaalMoment : input.klanttype] : null;
   const id = nieuwOrderId();
   const token = randomBytes(16).toString('hex');
 

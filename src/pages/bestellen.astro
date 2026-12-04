@@ -1,26 +1,33 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { producten, momenten, betaling, club, allergenen, maxAantal } from '../config/site';
+import { producten, momenten, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
+import { bedrijvenLinkGeldig, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
 import { MAX } from '../lib/invoer';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
 const stol = producten.find((p) => p.id === 'stol')!;
 const donatie = producten.find((p) => p.id === 'donatie')!;
-const startZakelijk = Astro.url.searchParams.get('zakelijk') === '1';
+const viaLink = bedrijvenLinkGeldig(Astro.cookies.get(BEDRIJVEN_COOKIE)?.value);
+const startZakelijk = viaLink || Astro.url.searchParams.get('zakelijk') === '1';
+// Via de geheime link: bedrijven bestellen langer door en halen af op het moment van de particulieren.
+const ophaalZakelijk = viaLink ? momenten[bedrijvenLink.ophaalMoment] : momenten.zakelijk;
+const zakelijkDeadlineIso = viaLink ? bedrijvenLink.totIso : momenten.zakelijk.deadlineIso;
+if (viaLink) Astro.response.headers.set('Cache-Control', 'private, no-store');
+const zakelijkDeadlineTxt = viaLink ? `${bedrijvenLink.totTxt} (speciale link)` : momenten.zakelijk.deadlineTxt;
 
 const clientData = {
   prices: { krans: krans.prijsCent, stol: stol.prijsCent, donatie: donatie.prijsCent },
   moments: {
     particulier: { label: momenten.particulier.label, deadlineIso: momenten.particulier.deadlineIso, deadlineTxt: momenten.particulier.deadlineTxt, pickupTxt: momenten.particulier.ophalenTxt, day: momenten.particulier.ophaalDag, mon: momenten.particulier.ophaalMaand, adres: momenten.particulier.adres },
-    zakelijk: { label: momenten.zakelijk.label, deadlineIso: momenten.zakelijk.deadlineIso, deadlineTxt: momenten.zakelijk.deadlineTxt, pickupTxt: momenten.zakelijk.ophalenTxt, day: momenten.zakelijk.ophaalDag, mon: momenten.zakelijk.ophaalMaand, adres: momenten.zakelijk.adres },
+    zakelijk: { label: momenten.zakelijk.label, deadlineIso: zakelijkDeadlineIso, deadlineTxt: zakelijkDeadlineTxt, pickupTxt: ophaalZakelijk.ophalenTxt, day: ophaalZakelijk.ophaalDag, mon: ophaalZakelijk.ophaalMaand, adres: ophaalZakelijk.adres },
   },
   startZakelijk,
   max: maxAantal,
 };
 ---
-<Base title="Bestellen" active="bestellen" description="Bestel een roomboter kerstkrans of ambachtelijke kerststol, of doneer aan het Jeugdfonds Sport & Cultuur Breda. Betalen met iDEAL of Wero.">
+<Base title="Bestellen" active="bestellen" noindex={viaLink} description="Bestel een roomboter kerstkrans of ambachtelijke kerststol, of doneer aan het Jeugdfonds Sport & Cultuur Breda. Betalen met iDEAL of Wero.">
   <section class="wrap page-hero">
     <div class="eyebrow">Bestellen</div>
     <h1>Bestel je kerstkrans of kerststol</h1>
@@ -47,9 +54,10 @@ const clientData = {
         <p class="intro">Geef per product het aantal op.</p>
         <label class="toggle" id="biz-toggle">
           <input type="checkbox" id="biz" />
-          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {momenten.zakelijk.deadlineTxt}, afhalen op {momenten.zakelijk.ophalenTxt}.</small></span>
+          <span><b>Ik bestel zakelijk</b><small>Factuur op bedrijfsnaam. Bestellen tot {zakelijkDeadlineTxt}, afhalen op {ophaalZakelijk.ophalenTxt}{viaLink ? `, ${ophaalZakelijk.adres}` : ''}.</small></span>
         </label>
         <div class="closed" id="closed-banner" hidden></div>
+        {viaLink && <div class="closed" style="background:#e3f0e3;color:#2F5A3E">Je bestelt via de speciale link voor bedrijven. Bestellen kan tot en met {bedrijvenLink.totTxt}. Afhalen op {ophaalZakelijk.ophalenTxt}, {ophaalZakelijk.adres}.</div>}
 
         {[krans, stol, donatie].map((p) => (
           <div class="line">

@@ -118,6 +118,18 @@ export const momenten: Record<Klanttype, Moment> = {
   },
 };
 
+/*
+ * Geheime bestellink voor bedrijven na hun deadline. Werkt alleen als in Plesk
+ * BEDRIJVEN_LINK_CODE is ingesteld; de link is dan /b/<code>. Zo'n bestelling
+ * blijft zakelijk (factuur op bedrijfsnaam) maar haalt af op het moment van
+ * de particulieren, omdat het ophaalmoment voor bedrijven dan al voorbij is.
+ */
+export const bedrijvenLink = {
+  totIso: '2026-12-16T23:59:59+01:00',
+  totTxt: 'woensdag 16 december',
+  ophaalMoment: 'particulier' as Klanttype,
+};
+
 /* Betaling (punt 3/10). Alleen iDEAL en Wero, geen creditcard. */
 export const betaling = {
   // Leeg = Mollie toont alle methodes die in je Mollie-dashboard aan staan
