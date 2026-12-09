@@ -19,7 +19,8 @@ const regels = (o: any) => o.items.map((i: any) => `${i.aantal}× ${i.naam}`).jo
 const groepKey = (o: any) => o.ophaal_type || 'donatie';
 const ordersVan = (type: string | null) => orders.filter((o) => (o.ophaal_type || 'donatie') === (type || 'donatie'));
 const emailsVan = (type: string | null) => [...new Set(ordersVan(type).map((o) => o.email))].join(', ');
-const andereGroep = (type: string): Klanttype => (type === 'zakelijk' ? 'particulier' : 'zakelijk');
+// Keuzes om naar te verplaatsen: elk ophaalpunt behalve het huidige.
+const andereOphaalpunten = (type: string) => Object.values(ophaalMomenten).filter((m) => m.type !== type);
 const verplaatst = Astro.url.searchParams.get('verplaatst');
 const verplaatstOrder = verplaatst ? orders.find((o) => o.id === verplaatst) : undefined;
 const links = alleLinks();
@@ -49,7 +50,7 @@ const linkStatus = (l: (typeof links)[number]) =>
     </div>
     {verplaatstOrder && (
       <p class="infocard" style="background:#e3f0e3;color:#2F5A3E;font-weight:600;margin:12px 0">
-        Bestelling {verplaatstOrder.id} haalt nu af bij {ophaalMomenten[verplaatstOrder.ophaal_type as OphaalType].label.toLowerCase()}: {verplaatstOrder.ophaal_label}, {ophaalMomenten[verplaatstOrder.ophaal_type as OphaalType].adres}. Laat het de klant zelf weten; er gaat geen automatische mail.
+        Bestelling {verplaatstOrder.id} haalt nu af {isDeli(verplaatstOrder.ophaal_type) ? '' : 'op '}{verplaatstOrder.ophaal_label}, {ophaalMomenten[verplaatstOrder.ophaal_type as OphaalType].adres}. Laat het de klant zelf weten; er gaat geen automatische mail.
       </p>
     )}
     {aantalPending > 0 && <p style="color:var(--muted);font-size:15px">Daarnaast {aantalPending} onvoltooide (niet-betaalde) bestelling(en) — niet meegeteld.</p>}
@@ -76,7 +77,7 @@ const linkStatus = (l: (typeof links)[number]) =>
             <tbody>
               {ordersVan(m.type).map((o) => (
                 <tr>
-                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span>{o.ophaal_type && !isDeli(o.ophaal_type) && o.ophaal_type !== o.klanttype && <span class="badge pending" style="margin-left:4px">verplaatst</span>}</td>
+                  <td>{besteller(o)} <span class="badge paid">{o.klanttype}</span>{o.ophaal_type && !o.link_code && o.ophaal_type !== o.klanttype && <span class="badge pending" style="margin-left:4px">verplaatst</span>}</td>
                   <td>{regels(o)}{o.opmerking && <><br /><span style="color:var(--muted);font-size:13px">“{o.opmerking}”</span></>}</td>
                   <td>{o.email}{o.telefoon ? ` · ${o.telefoon}` : ''}</td>
                   <td>{o.id}</td>
@@ -150,12 +151,14 @@ const linkStatus = (l: (typeof links)[number]) =>
               <td>{regels(o)}</td>
               <td>
                 {o.ophaal_label || '— (alleen donatie)'}
-                {o.ophaal_type && !isDeli(o.ophaal_type) && (
-                  <form method="post" action="/api/beheer/ophaalmoment" style="margin-top:6px"
-                    onsubmit={`return confirm('Bestelling ${o.id} verplaatsen naar het ophaalmoment van ${momenten[andereGroep(o.ophaal_type)].label.toLowerCase()} (${momenten[andereGroep(o.ophaal_type)].ophaalKort})?')`}>
+                {o.ophaal_type && (
+                  <form method="post" action="/api/beheer/ophaalmoment" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"
+                    onsubmit={`return confirm('Bestelling ${o.id} verplaatsen naar: ' + this.naar.options[this.naar.selectedIndex].text + '?')`}>
                     <input type="hidden" name="id" value={o.id} />
-                    <input type="hidden" name="naar" value={andereGroep(o.ophaal_type)} />
-                    <button class="btn btn-o" type="submit" style="padding:4px 10px;font-size:12px">→ {momenten[andereGroep(o.ophaal_type)].label.toLowerCase()} ({momenten[andereGroep(o.ophaal_type)].ophaalKort})</button>
+                    <select name="naar" aria-label={`Ophaalpunt voor ${o.id}`} style="font-size:12px;padding:4px 6px;max-width:220px">
+                      {andereOphaalpunten(o.ophaal_type).map((m) => <option value={m.type}>{m.label}{isDeli(m.type) ? '' : ` (${m.ophaalKort})`}</option>)}
+                    </select>
+                    <button class="btn btn-o" type="submit" style="padding:4px 10px;font-size:12px">Verplaats</button>
                   </form>
                 )}
               </td>

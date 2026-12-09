@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
 import { markeerLinkGebruikt } from './bedrijvenlink';
-import { producten, momenten, ophaalMomenten, isDeli, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType } from '../config/site';
+import { producten, momenten, ophaalMomenten, isDeli, factuur, kransId, stolId, donatieId, maxAantal, bedrijvenLink, type Klanttype, type OphaalType, type Moment } from '../config/site';
 
 export type OrderInput = {
   klanttype: Klanttype;
@@ -68,6 +68,9 @@ export function termijnVerlopen(klanttype: Klanttype, nu = new Date()): boolean 
  * donatie (geen krans/stol) is er geen ophaalmoment (punt 1). Na de deadline
  * zijn producten geweigerd, donaties niet (punt 7).
  */
+/** Sorteersleutel voor de groepen in het beheer; de DELI-winkels komen na de particulieren. */
+const ophaalSorteersleutel = (m: Moment) => (isDeli(m.type) ? `2026-12-23-${m.type}` : m.deadlineIso);
+
 export function maakBestelling(
   input: OrderInput,
   nu = new Date(),
@@ -135,8 +138,7 @@ export function maakBestelling(
       opmerking: input.opmerking || null,
       ophaal_type: moment ? moment.type : null,
       ophaal_label: moment ? moment.ophalenTxt : null,
-      // Sorteersleutel; de DELI-winkels komen na de particulieren.
-      ophaal_iso: moment ? (isDeli(moment.type) ? `2026-12-23-${moment.type}` : moment.deadlineIso) : null,
+      ophaal_iso: moment ? ophaalSorteersleutel(moment) : null,
       subtotaal_cent: totaalCent,
       totaal_cent: totaalCent,
       token,
@@ -223,14 +225,14 @@ export function uitgifteOverzicht(): UitgifteGroep[] {
 }
 
 /**
- * Verplaatst een betaalde bestelling naar het ophaalmoment van de andere groep
- * (bedrijven ↔ particulieren). Het klanttype en de factuurgegevens blijven
- * gelijk; alleen waar en wanneer de bestelling wordt opgehaald verandert.
+ * Verplaatst een betaalde bestelling naar een ander ophaalpunt (een moment van
+ * bedrijven of particulieren, of een winkel van De Jong DELI). Het klanttype en
+ * de factuurgegevens blijven gelijk; alleen waar en wanneer verandert.
  */
-export function verplaatsOphaalmoment(orderId: string, naar: Klanttype): void {
+export function verplaatsOphaalmoment(orderId: string, naar: OphaalType): void {
   const order = getOrder(orderId);
   if (!order || order.status !== 'paid') throw new BestelFout('Bestelling niet gevonden of niet betaald.');
   if (!order.ophaal_type) throw new BestelFout('Deze bestelling is alleen een donatie en wordt niet opgehaald.');
-  const m = momenten[naar];
-  db.prepare('UPDATE orders SET ophaal_type = ?, ophaal_label = ?, ophaal_iso = ? WHERE id = ?').run(m.type, m.ophalenTxt, m.deadlineIso, orderId);
+  const m = ophaalMomenten[naar];
+  db.prepare('UPDATE orders SET ophaal_type = ?, ophaal_label = ?, ophaal_iso = ? WHERE id = ?').run(m.type, m.ophalenTxt, ophaalSorteersleutel(m), orderId);
 }
