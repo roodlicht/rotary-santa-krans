@@ -26,5 +26,9 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.13.9"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "fsevents": false
   }
 }
