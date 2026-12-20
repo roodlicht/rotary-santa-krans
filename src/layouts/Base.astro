@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { club, seo, factuur, momenten, statistiek } from '../config/site';
+import { club, seo, factuur, momenten, statistiek, bestellenOpen } from '../config/site';
 
 interface Props {
   title?: string;
@@ -20,7 +20,7 @@ const links: [string, string, string][] = [
   ['/', 'Home', 'home'],
   ['/bestellen', 'Bestellen', 'bestellen'],
   ['/contact', 'Contact', 'contact'],
-];
+].filter(([href]) => bestellenOpen || href !== '/bestellen') as [string, string, string][];
 ---
 <!doctype html>
 <html lang="nl">
@@ -70,7 +70,7 @@ const links: [string, string, string][] = [
         <nav class="nav-links">
           {links.map(([href, label, id]) => <a href={href} class={active === id ? 'on' : ''}>{label}</a>)}
         </nav>
-        <a class="btn btn-r nav-cta" href="/bestellen" style="padding:10px 20px">Bestel nu</a>
+        {bestellenOpen && <a class="btn btn-r nav-cta" href="/bestellen" style="padding:10px 20px">Bestel nu</a>}
       </div>
     </header>
 
@@ -100,7 +100,7 @@ const links: [string, string, string][] = [
           <div>
             <h4>Contact</h4>
             <ul>
-              <li><a href="/bestellen">Bestellen</a></li>
+              {bestellenOpen && <li><a href="/bestellen">Bestellen</a></li>}
               <li><a href="/factuur-opvragen">Factuur opvragen</a></li>
               <li><a href="/contact">Contactformulier</a></li>
               <li><a href="/voorwaarden">Voorwaarden</a></li>

@@ -5,7 +5,7 @@ import { getOrder, getOrderMetToken, getItems } from '../../lib/orders';
 import { euroPrefix } from '../../lib/money';
 import { testmodus, haalStatus } from '../../lib/mollie';
 import { verwerkBetaling } from '../../lib/fulfil';
-import { ophaalMomenten, club, routeUrl, type OphaalType } from '../../config/site';
+import { ophaalMomenten, club, routeUrl, bestellenOpen, type OphaalType } from '../../config/site';
 
 const { id } = Astro.params;
 const token = Astro.url.searchParams.get('t');
@@ -69,7 +69,7 @@ const voornaam = order?.naam.split(' ')[0] || '';
       <div class="panel">
         <h2>Betaling nog niet afgerond</h2>
         <p class="intro">De status van bestelling {order.id} is op dit moment: <b>{order.status}</b>. Als je zojuist hebt betaald, kan het even duren — ververs deze pagina. Lukt het niet, begin dan opnieuw.</p>
-        <a class="btn btn-o" href="/bestellen">Terug naar bestellen</a>
+        {bestellenOpen ? <a class="btn btn-o" href="/bestellen">Terug naar bestellen</a> : <a class="btn btn-o" href="/">Terug naar home</a>}
       </div>
     )}
   </section>
