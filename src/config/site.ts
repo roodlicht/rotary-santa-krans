@@ -121,6 +121,15 @@ export const momenten: Record<Klanttype, Moment> = {
 };
 
 /*
+ * Schakelaar voor de hele bestelomgeving. Op false: geen bestellingen en geen
+ * donaties meer, de bestelknoppen verdwijnen en /bestellen toont een melding.
+ * Lopende betalingen, bedankpagina's, facturen en het beheer blijven werken.
+ * Zet hem volgend jaar weer op true.
+ */
+export const bestellenOpen = false;
+export const geslotenTekst = 'Bestellen en doneren is gesloten voor dit jaar. Hartelijk dank voor je steun!';
+
+/*
  * Eenmalige bestellinks voor bedrijven na hun deadline, aan te maken in het
  * beheer (/b/<code>). Elke link werkt voor één betaalde bestelling en uiterlijk
  * tot totIso. Zo'n bestelling blijft zakelijk (factuur op bedrijfsnaam) maar

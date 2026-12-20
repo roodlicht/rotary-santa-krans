@@ -1,7 +1,7 @@
 ---
 export const prerender = true;
 import Base from '../layouts/Base.astro';
-import { club, seo, goedeDoel, organisatie, producten, momenten, zelfdeAdres, routeUrl, allergenen } from '../config/site';
+import { club, seo, goedeDoel, organisatie, producten, momenten, zelfdeAdres, routeUrl, allergenen, bestellenOpen, geslotenTekst } from '../config/site';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
@@ -15,7 +15,7 @@ const tijden = [...new Set([momenten.zakelijk.ophaalTijd, momenten.particulier.o
 
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'Organization', name: club.naam, description: seo.beschrijving },
-  ...prodCards.map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: p.naam, description: p.omschrijving, offers: { '@type': 'Offer', priceCurrency: 'EUR', price: (p.prijsCent / 100).toFixed(2), availability: 'https://schema.org/InStock' } })),
+  ...(bestellenOpen ? prodCards : []).map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: p.naam, description: p.omschrijving, offers: { '@type': 'Offer', priceCurrency: 'EUR', price: (p.prijsCent / 100).toFixed(2), availability: 'https://schema.org/InStock' } })),
 ];
 ---
 <Base active="home" jsonLd={jsonLd}>
@@ -25,10 +25,14 @@ const jsonLd = [
         <div class="eyebrow">Rotary Santa Krans {club.jaar}</div>
         <h1>Kerstkransen en kerststollen voor <em>het goede doel</em></h1>
         <p class="lede">Bestel een roomboter kerstkrans of ambachtelijke kerststol, beide met echte amandelspijs. De opbrengst gaat naar {goedeDoel.naam}.</p>
-        <div class="ctas">
-          <a class="btn btn-r" href="/bestellen">Bestel nu →</a>
-          <a class="btn btn-o" href="#afhalen">Besteldata &amp; afhalen</a>
-        </div>
+        {bestellenOpen ? (
+          <div class="ctas">
+            <a class="btn btn-r" href="/bestellen">Bestel nu →</a>
+            <a class="btn btn-o" href="#afhalen">Besteldata &amp; afhalen</a>
+          </div>
+        ) : (
+          <p class="lede"><b>{geslotenTekst}</b></p>
+        )}
       </div>
       <div class="hero-media">
         <div class="hero-photo"><img src="/img/krans-close.jpg" alt="Roomboter kerstkrans met amandelspijs" /></div>
@@ -68,7 +72,7 @@ const jsonLd = [
             <div class="prod-body">
               <h3>{p.naam}</h3><p>{p.omschrijving}</p>
               <div class="pr">{euroPrefix(p.prijsCent)}<small>per stuk</small></div>
-              <a class="btn btn-r" href="/bestellen">Bestellen</a>
+              {bestellenOpen && <a class="btn btn-r" href="/bestellen">Bestellen</a>}
             </div>
           </div>
         ))}
@@ -77,7 +81,7 @@ const jsonLd = [
           <div class="prod-body">
             <h3>Donatie</h3><p>Steun het goede doel zonder product. Je kunt meerdere donaties tegelijk doen.</p>
             <div class="pr">{euroPrefix(donatie.prijsCent)}<small>per donatie</small></div>
-            <a class="btn btn-g" href="/bestellen">Doneren</a>
+            {bestellenOpen && <a class="btn btn-g" href="/bestellen">Doneren</a>}
           </div>
         </div>
       </div>
@@ -100,7 +104,7 @@ const jsonLd = [
             <div class="row"><span>Adres</span><b><a href={routeUrl(momenten.zakelijk.adres)} target="_blank" rel="noopener" style="color:inherit">{momenten.zakelijk.adres}</a></b></div>
             <div class="row"><span>Factuur</span><b>Op bedrijfsnaam, na betaling</b></div>
           </div>
-          <div class="moment-cta"><a class="btn btn-g" href="/bestellen?zakelijk=1">Zakelijk bestellen</a></div>
+          {bestellenOpen && <div class="moment-cta"><a class="btn btn-g" href="/bestellen?zakelijk=1">Zakelijk bestellen</a></div>}
         </div>
         <div class="moment priv">
           <h3>{momenten.particulier.label}</h3>
@@ -109,7 +113,7 @@ const jsonLd = [
             <div class="row"><span>Afhalen</span><b>{momenten.particulier.ophalenTxt}</b></div>
             <div class="row"><span>Adres</span><b><a href={routeUrl(momenten.particulier.adres)} target="_blank" rel="noopener" style="color:inherit">{momenten.particulier.adres}</a></b></div>
           </div>
-          <div class="moment-cta"><a class="btn btn-o" style="border-color:#fff;color:#fff" href="/bestellen">Bestellen</a></div>
+          {bestellenOpen && <div class="moment-cta"><a class="btn btn-o" style="border-color:#fff;color:#fff" href="/bestellen">Bestellen</a></div>}
         </div>
       </div>
       <div class="steps3">

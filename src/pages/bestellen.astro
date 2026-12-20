@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { producten, momenten, deliLocaties, betaling, club, allergenen, maxAantal, bedrijvenLink } from '../config/site';
+import { producten, momenten, deliLocaties, betaling, club, allergenen, maxAantal, bedrijvenLink, bestellenOpen, geslotenTekst } from '../config/site';
 import { geldigeLink, BEDRIJVEN_COOKIE } from '../lib/bedrijvenlink';
 import { MAX } from '../lib/invoer';
 import { euroPrefix, euroKort } from '../lib/money';
@@ -36,10 +36,21 @@ const clientData = {
 <Base title="Bestellen" active="bestellen" noindex={viaLink} description="Bestel een roomboter kerstkrans of ambachtelijke kerststol, of doneer aan het Jeugdfonds Sport & Cultuur Breda. Betalen met iDEAL of Wero.">
   <section class="wrap page-hero">
     <div class="eyebrow">Bestellen</div>
-    <h1>Bestel je kerstkrans of kerststol</h1>
-    <p>{krans.prijsCent === stol.prijsCent ? `${euroKort(krans.prijsCent)} per stuk` : `Kerstkrans ${euroKort(krans.prijsCent)}, kerststol ${euroKort(stol.prijsCent)}`}, donatie {euroKort(donatie.prijsCent)}. Particulieren bestellen tot {momenten.particulier.deadlineTxt}; bedrijven tot {momenten.zakelijk.deadlineTxt}.</p>
+    <h1>{bestellenOpen ? 'Bestel je kerstkrans of kerststol' : 'Bestellen is gesloten'}</h1>
+    {bestellenOpen ? <p>{krans.prijsCent === stol.prijsCent ? `${euroKort(krans.prijsCent)} per stuk` : `Kerstkrans ${euroKort(krans.prijsCent)}, kerststol ${euroKort(stol.prijsCent)}`}, donatie {euroKort(donatie.prijsCent)}. Particulieren bestellen tot {momenten.particulier.deadlineTxt}; bedrijven tot {momenten.zakelijk.deadlineTxt}.</p> : <p>{geslotenTekst}</p>}
   </section>
 
+  {!bestellenOpen && (
+    <section class="wrap" style="padding-bottom:60px">
+      <div class="ctas">
+        <a class="btn btn-r" href="/">Terug naar home</a>
+        <a class="btn btn-o" href="/factuur-opvragen">Factuur opvragen</a>
+        <a class="btn btn-o" href="/contact">Contact</a>
+      </div>
+    </section>
+  )}
+
+  {bestellenOpen && <>
   <section class="wrap shop">
     <form id="shop" method="post" action="/api/checkout">
       <input type="hidden" name="klanttype" id="f-klanttype" value={startZakelijk ? 'zakelijk' : 'particulier'} />
@@ -253,4 +264,5 @@ const clientData = {
       renderSummary(); show();
     })();
   </script>
+  </>}
 </Base>

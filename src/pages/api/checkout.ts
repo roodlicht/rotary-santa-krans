@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { maakBestelling, setMollieId, markeerStatus, BestelFout } from '../../lib/orders';
-import { club } from '../../config/site';
+import { club, bestellenOpen, geslotenTekst } from '../../config/site';
 import { startBetaling } from '../../lib/mollie';
 import { getBaseUrl } from '../../lib/url';
 import { geldigEmail, teLang, isBot } from '../../lib/invoer';
@@ -13,6 +13,7 @@ export const prerender = false;
 
 export const POST: APIRoute = async (ctx) => {
   const { request, redirect, url, cookies } = ctx;
+  if (!bestellenOpen) return new Response(geslotenTekst, { status: 403 });
   if (teVaak(`checkout:${bezoekerIp(ctx)}`, 10, 10 * 60 * 1000)) return teVeelResponse();
   const form = await request.formData();
   if (isBot(form)) return new Response('Er ging iets mis bij het aanmaken van de bestelling.', { status: 400 });
