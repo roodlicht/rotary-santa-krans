@@ -1,5 +1,6 @@
 ---
-export const prerender = true;
+// Niet vooraf gebouwd: zo kan de middleware hem na de afsluiting doorsturen.
+export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { factuur, producten, momenten, goedeDoel, allergenen, afspraken } from '../config/site';
 import { euroPrefix } from '../lib/money';

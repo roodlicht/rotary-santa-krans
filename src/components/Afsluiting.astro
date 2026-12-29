@@ -1,0 +1,66 @@
+---
+/* Bedankpagina na de actie (afsluiting.actief in src/config/site.ts). */
+import { club, goedeDoel, organisatie, afsluiting } from '../config/site';
+
+const opbrengst = afsluiting.opbrengstTxt.trim();
+---
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Rotary Santa Krans {club.jaar}</div>
+      <h1 class="bedankt-kop">Bedankt<em>!</em></h1>
+      <p class="lede">Voor elke kerstkrans, elke kerststol en elke donatie. Dankzij jullie kunnen meer kinderen in Breda sporten, dansen en muziek maken.</p>
+      <p class="bedankt-tot">Tot {afsluiting.volgendJaar}!</p>
+      <p class="bedankt-sub">Volgend jaar staan de kransen en stollen weer voor je klaar.</p>
+    </div>
+    <div class="hero-media">
+      <div class="hero-photo"><img src="/img/krans-close.jpg" alt="Roomboter kerstkrans met amandelspijs" /></div>
+      <div class={'price-badge' + (opbrengst ? ' breed' : '')}>
+        {opbrengst
+          ? <div><b>{opbrengst}</b><small>opgehaald</small></div>
+          : <div><b>{afsluiting.volgendJaar}</b><small>tot dan!</small></div>}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="doel">
+      <div>
+        <div class="eyebrow">Hier gaat je bijdrage naartoe</div>
+        <h2>{goedeDoel.kop}</h2>
+        <p>De opbrengst van de Rotary Santa Krans {club.jaar} gaat naar het {goedeDoel.naam}.</p>
+        {goedeDoel.alineas.slice(1).map((a) => <p>{a}</p>)}
+        <div><a class="btn btn-g" href={goedeDoel.url} target="_blank" rel="noopener">Meer over het Jeugdfonds ↗</a></div>
+      </div>
+      <div class="doel-cijfer">
+        <b>{goedeDoel.cijfer}</b>
+        <span>{goedeDoel.cijferTekst}</span>
+        <small>Bron: <a href={goedeDoel.url} target="_blank" rel="noopener">{goedeDoel.naam}</a></small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="gallery">
+      <div><img src="/img/kransen-bakplaat.jpg" alt="Kerstkransen op de bakplaat" /></div>
+      <div><img src="/img/stollen-plank.jpg" alt="Kerststollen" /></div>
+      <div><img src="/img/stollen-rij.jpg" alt="Kerststollen op een rij" /></div>
+    </div>
+    <div class="clubs" style="margin-top:40px">
+      <div>
+        <div class="eyebrow">Met dank aan</div>
+        <h2>{organisatie.titel}</h2>
+        <p>En aan iedereen die bestelde, doneerde of meehielp. Samen maakten we er een lekkere kerst van, voor een goed doel.</p>
+      </div>
+      <div class="clublist">{club.clubs.map((c) => <a href={c.url} target="_blank" rel={c.nofollow ? 'noopener nofollow' : 'noopener'}>{c.naam}</a>)}</div>
+    </div>
+    <div class="bedankt-band">
+      <h2>Tot {afsluiting.volgendJaar}!</h2>
+      <p>Fijne feestdagen en een gezond {afsluiting.volgendJaar} gewenst.</p>
+    </div>
+  </div>
+</section>

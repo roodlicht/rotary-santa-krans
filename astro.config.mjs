@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
+import { afsluiting } from './src/config/site.ts';
 
 const site = process.env.SITE_URL || 'https://www.rotarykerstkrans.nl';
 
@@ -15,7 +16,9 @@ export default defineConfig({
   redirects: { '/sitemap.xml': { status: 301, destination: '/sitemap-index.xml' } },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/beheer') && !page.includes('/api/') && !page.includes('/bedankt'),
+      // Na de afsluiting staat alleen de bedankpagina (de homepage) in de sitemap.
+      filter: (page) =>
+        afsluiting.actief ? new URL(page).pathname === '/' : !page.includes('/beheer') && !page.includes('/api/') && !page.includes('/bedankt'),
     }),
   ],
 });
