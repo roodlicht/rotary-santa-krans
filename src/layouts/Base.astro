@@ -13,7 +13,7 @@ const { title, description, active, jsonLd, noindex = false } = Astro.props;
 const paginaTitel = title ? `${title} · ${club.naam}` : seo.titel;
 const paginaOmschrijving = description || seo.beschrijving;
 // Umami niet op het beheer (eigen bezoeken vertekenen de cijfers) en niet lokaal.
-const metStatistiek = !afsluiting.actief && import.meta.env.PROD && !!statistiek.umamiWebsiteId && !Astro.url.pathname.startsWith('/beheer');
+const metStatistiek = import.meta.env.PROD && !!statistiek.umamiWebsiteId && !Astro.url.pathname.startsWith('/beheer');
 const canonical = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).href;
 const ogImage = new URL(seo.ogImage, Astro.site || Astro.url.origin).href;
 const links: [string, string, string][] = [
