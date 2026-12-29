@@ -4,7 +4,8 @@ import Base from '../../layouts/Base.astro';
 import { betaaldeBestellingen, uitgifteOverzicht } from '../../lib/orders';
 import { db } from '../../lib/db';
 import { euroPrefix } from '../../lib/money';
-import { producten, momenten, ophaalMomenten, isDeli, bedrijvenLink, type Klanttype, type OphaalType } from '../../config/site';
+import { producten, momenten, ophaalMomenten, isDeli, bedrijvenLink, afsluiting, club, type Klanttype, type OphaalType } from '../../config/site';
+import { aantallen, BEVESTIGING } from '../../lib/archief';
 import { alleLinks, linkVerlopen } from '../../lib/bedrijvenlink';
 import { getBaseUrl } from '../../lib/url';
 
@@ -24,6 +25,8 @@ const andereOphaalpunten = (type: string) => Object.values(ophaalMomenten).filte
 const verplaatst = Astro.url.searchParams.get('verplaatst');
 const verplaatstOrder = verplaatst ? orders.find((o) => o.id === verplaatst) : undefined;
 const links = alleLinks();
+const wissen = Astro.url.searchParams.get('wissen');
+const n = aantallen();
 const nieuweLink = links.find((l) => l.code === Astro.url.searchParams.get('nieuwelink') && l.status === 'open')?.code;
 const basis = getBaseUrl(Astro.request, Astro.url);
 const linkUrl = (code: string) => `${basis}/b/${code}`;
@@ -54,6 +57,24 @@ const linkStatus = (l: (typeof links)[number]) =>
       </p>
     )}
     {aantalPending > 0 && <p style="color:var(--muted);font-size:15px">Daarnaast {aantalPending} onvoltooide (niet-betaalde) bestelling(en) — niet meegeteld.</p>}
+
+    {afsluiting.actief && (
+      <div id="afsluiten" style="margin:28px 0;padding:26px 28px;border:2px solid var(--red);border-radius:20px;background:var(--paper)">
+        <h2 style="font-size:30px">Afsluiten {club.jaar}: backup en gegevens wissen</h2>
+        {wissen === 'klaar' && <p style="background:#e3f0e3;color:#2F5A3E;font-weight:600;padding:12px 16px;border-radius:12px;margin-top:14px">Alle bestelgegevens zijn gewist.</p>}
+        {wissen === 'geweigerd' && <p style="background:#f7e1e1;color:#9E1720;font-weight:600;padding:12px 16px;border-radius:12px;margin-top:14px">Niets gewist. Vink aan dat je de backup hebt bewaard en typ precies {BEVESTIGING}.</p>}
+        <p style="margin-top:14px">In de database staan nu <b>{n.orders} bestellingen</b> (waarvan {n.betaald} betaald) en <b>{n.links} bestellinks</b>.</p>
+        <p style="margin-top:14px"><b>Stap 1.</b> Download de backup. In de zip zitten de database, alle bestellingen als JSON, de betaalde bestellingen als Excel-bestand (CSV) en van elke betaalde bestelling de factuur als PDF.</p>
+        <p style="margin-top:10px"><a class="btn btn-r" href="/api/beheer/backup.zip">Backup downloaden (zip) ↓</a></p>
+        <p style="margin-top:14px"><b>Stap 2.</b> Open de zip en controleer of alles erin staat. Bewaar hem op een veilige plek: er staan persoonsgegevens in, en de facturen horen bij de administratie.</p>
+        <p style="margin-top:14px"><b>Stap 3.</b> Wis alle bestellingen, bestelregels en bestellinks van de server. Dit kan niet ongedaan worden gemaakt.</p>
+        <form method="post" action="/api/beheer/wissen" style="display:grid;gap:10px;margin-top:10px;max-width:520px" onsubmit="return confirm('Weet je het zeker? Alle bestelgegevens worden definitief gewist.')">
+          <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="backup" value="ja" required style="margin-top:5px" /> Ik heb de backup gedownload, gecontroleerd en veilig bewaard.</label>
+          <label>Typ <b>{BEVESTIGING}</b> ter bevestiging<input name="bevestiging" required autocomplete="off" style="display:block;width:100%;margin-top:6px;font-size:16px;padding:8px 10px" /></label>
+          <div><button class="btn btn-r" type="submit" disabled={n.orders === 0 && n.links === 0}>Alle gegevens wissen</button></div>
+        </form>
+      </div>
+    )}
 
     <h2 style="font-size:30px;margin-top:30px">Uitgifte per afhaalgroep</h2>
     <p style="color:var(--muted)">Per groep: totaal klaarzetten, wie er komt, en een export + e-maillijst om die groep te mailen.</p>

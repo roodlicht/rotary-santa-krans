@@ -127,6 +127,18 @@ export const momenten: Record<Klanttype, Moment> = {
  * Zet hem volgend jaar weer op true.
  */
 export const bestellenOpen = false;
+/*
+ * Afsluiting na de actie. Op true wordt de homepage een bedankpagina en sturen
+ * alle andere pagina's door naar de homepage. Alleen het beheer blijft bereikbaar,
+ * voor de backup en het wissen van de gegevens. Volgend jaar weer op false.
+ */
+export const afsluiting = {
+  actief: true,
+  volgendJaar: 2027,
+  // Opgehaald bedrag op de bedankpagina, bv. '€ 12.345'. Leeg = niet tonen.
+  opbrengstTxt: '',
+};
+
 export const geslotenTekst = 'Bestellen en doneren is gesloten voor dit jaar. Hartelijk dank voor je steun!';
 
 /*

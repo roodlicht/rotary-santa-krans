@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { club, seo, factuur, momenten, statistiek, bestellenOpen } from '../config/site';
+import { club, seo, factuur, momenten, statistiek, bestellenOpen, afsluiting } from '../config/site';
 
 interface Props {
   title?: string;
@@ -20,7 +20,7 @@ const links: [string, string, string][] = [
   ['/', 'Home', 'home'],
   ['/bestellen', 'Bestellen', 'bestellen'],
   ['/contact', 'Contact', 'contact'],
-].filter(([href]) => bestellenOpen || href !== '/bestellen') as [string, string, string][];
+].filter(([href]) => !afsluiting.actief && (bestellenOpen || href !== '/bestellen')) as [string, string, string][];
 ---
 <!doctype html>
 <html lang="nl">
@@ -85,6 +85,12 @@ const links: [string, string, string][] = [
             <div class="foot-logo"><img src="/img/logo.webp" alt={club.naam} height="28" /></div>
             <div class="foot-big">Een lekkere kerst, voor een goed doel.</div>
           </div>
+          {afsluiting.actief ? (
+            <div>
+              <h4>Vragen?</h4>
+              <ul><li><a href={`mailto:${club.contactEmail}`}>{club.contactEmail}</a></li></ul>
+            </div>
+          ) : (<>
           <div>
             <h4>Afhalen</h4>
             <ul>
@@ -107,10 +113,11 @@ const links: [string, string, string][] = [
               <li><a href="/privacy">Privacyverklaring</a></li>
             </ul>
           </div>
+          </>)}
         </div>
         <div class="foot-bottom">
           <span>{club.organisatie}</span>
-          <span>Betalen via iDEAL | Wero (Mollie)</span>
+          {!afsluiting.actief && <span>Betalen via iDEAL | Wero (Mollie)</span>}
         </div>
         <div class="foot-bottom" style="padding-top:8px">
           <span>{factuur.afzenderNaam} · {factuur.afzenderRegels.join(', ')} · KvK {factuur.kvk}</span>

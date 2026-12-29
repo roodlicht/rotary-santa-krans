@@ -1,7 +1,8 @@
 ---
 export const prerender = true;
 import Base from '../layouts/Base.astro';
-import { club, seo, goedeDoel, organisatie, producten, momenten, zelfdeAdres, routeUrl, allergenen, bestellenOpen, geslotenTekst } from '../config/site';
+import { club, seo, goedeDoel, organisatie, producten, momenten, zelfdeAdres, routeUrl, allergenen, bestellenOpen, geslotenTekst, afsluiting } from '../config/site';
+import Afsluiting from '../components/Afsluiting.astro';
 import { euroPrefix, euroKort } from '../lib/money';
 
 const krans = producten.find((p) => p.id === 'krans')!;
@@ -15,10 +16,11 @@ const tijden = [...new Set([momenten.zakelijk.ophaalTijd, momenten.particulier.o
 
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'Organization', name: club.naam, description: seo.beschrijving },
-  ...(bestellenOpen ? prodCards : []).map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: p.naam, description: p.omschrijving, offers: { '@type': 'Offer', priceCurrency: 'EUR', price: (p.prijsCent / 100).toFixed(2), availability: 'https://schema.org/InStock' } })),
+  ...(bestellenOpen && !afsluiting.actief ? prodCards : []).map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: p.naam, description: p.omschrijving, offers: { '@type': 'Offer', priceCurrency: 'EUR', price: (p.prijsCent / 100).toFixed(2), availability: 'https://schema.org/InStock' } })),
 ];
 ---
-<Base active="home" jsonLd={jsonLd}>
+<Base active="home" jsonLd={jsonLd} {...(afsluiting.actief ? { title: `Bedankt! Tot ${afsluiting.volgendJaar}`, description: `De Rotary Santa Krans ${club.jaar} is afgesloten. Bedankt voor elke kerstkrans, kerststol en donatie voor het Jeugdfonds Sport & Cultuur Breda. Tot ${afsluiting.volgendJaar}!` } : {})}>
+  {afsluiting.actief ? <Afsluiting /> : <>
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
@@ -141,4 +143,5 @@ const jsonLd = [
       </div>
     </div>
   </section>
+  </>}
 </Base>

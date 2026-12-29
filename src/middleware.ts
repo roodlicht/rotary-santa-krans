@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { sessieGeldig, COOKIE_NAAM } from './lib/auth';
+import { afsluiting } from './config/site';
 
 const VEILIGE_METHODEN = new Set(['GET', 'HEAD', 'OPTIONS']);
 // Formulieren zijn klein; grotere verzoeken weigeren voordat ze worden ingelezen.
@@ -25,6 +26,9 @@ function bodyGeweigerd(request: Request): number | null {
   if (lengte === null) return request.headers.has('transfer-encoding') ? 411 : null;
   return Number(lengte) > MAX_BODY ? 413 : null;
 }
+
+/** Wat bereikbaar blijft na de afsluiting: de bedankpagina, het beheer en bestanden. */
+const OPEN_NA_AFSLUITING = /^\/($|beheer(\/|$)|api\/beheer\/|_astro\/|img\/|fonts\/|favicon\.svg$|robots\.txt$|sitemap)/;
 
 const CSP = [
   "default-src 'self'",
@@ -74,6 +78,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   const bodyStatus = bodyGeweigerd(context.request);
   if (bodyStatus) return new Response('Verzoek geweigerd (te groot of zonder lengte).', { status: bodyStatus });
+  // 302, geen 301: browsers onthouden een 301, en volgend jaar moeten deze pagina's terugkomen.
+  if (afsluiting.actief && !OPEN_NA_AFSLUITING.test(pathname)) {
+    return zetHeaders(context.redirect('/', 302), pathname);
+  }
   if (pathname.startsWith('/beheer') && pathname !== '/beheer/login') {
     if (!sessieGeldig(context.cookies.get(COOKIE_NAAM)?.value)) {
       return zetHeaders(context.redirect('/beheer/login'), pathname);

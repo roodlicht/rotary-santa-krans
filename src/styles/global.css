@@ -184,3 +184,12 @@ table.data th{color:var(--muted);font-weight:600}
 .tekst ul{padding-left:22px;margin:0 0 10px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden} /* lokveld voor spambots */
 .allergeen{font-size:14px;color:var(--muted);margin-top:16px}
+
+/* Bedankpagina na de actie (src/components/Afsluiting.astro) */
+.hero h1.bedankt-kop{font-size:clamp(76px,11vw,150px);line-height:.95;margin:14px 0 24px}
+.bedankt-tot{font-family:'Young Serif',Georgia,serif;font-size:clamp(36px,4.4vw,56px);color:var(--red);line-height:1.05;margin:0 0 8px}
+.bedankt-sub{color:var(--muted);font-size:18px}
+.price-badge.breed b{font-size:26px}
+.bedankt-band{margin-top:40px;background:var(--red);color:#fff;border-radius:28px;padding:56px 44px;text-align:center}
+.bedankt-band h2{font-size:clamp(44px,6.4vw,88px);color:#fff}
+.bedankt-band p{color:rgba(255,255,255,.88);font-size:18px;margin-top:14px}
