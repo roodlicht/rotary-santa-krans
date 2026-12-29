@@ -1,5 +1,6 @@
 ---
-export const prerender = true;
+// Niet vooraf gebouwd: dan zet de middleware ook hier de beveiligingsheaders (CSP e.d.).
+export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { club, seo, goedeDoel, organisatie, producten, momenten, zelfdeAdres, routeUrl, allergenen, bestellenOpen, geslotenTekst, afsluiting } from '../config/site';
 import Afsluiting from '../components/Afsluiting.astro';
